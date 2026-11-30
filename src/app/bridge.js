@@ -76,6 +76,7 @@
     listArtboards: function () { return dedupeRead('listArtboards', 'listArtboards()'); },
     setColorSpace: function (space) { return evalScript('engineSetDocumentColorSpace(' + literal(space) + ')'); },
     resizeArtboards: function (job) { return evalScript('engineResizeArtboards(' + literal(JSON.stringify(job)) + ')'); },
+    createArtboards: function (spec) { return evalScript('engineCreateArtboards(' + literal(JSON.stringify(spec)) + ')'); },
     runJob: function (job) { return evalScript('runExport(' + literal(JSON.stringify(job)) + ')'); },
     runPdfJob: function (job) { return evalScript('runPdfExport(' + literal(JSON.stringify(job)) + ')'); },
     estimatePdf: function (job) { return evalScript('estimatePdf(' + literal(JSON.stringify(job)) + ')'); },

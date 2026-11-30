@@ -7,6 +7,7 @@
 #include "grid-engine.jsx"
 #include "color-engine.jsx"
 #include "artboard-size.jsx"
+#include "artboard-create.jsx"
 #include "offset-engine.jsx"
 #include "align-math.jsx"
 #include "align-engine.jsx"
