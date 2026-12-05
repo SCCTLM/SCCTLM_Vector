@@ -73,6 +73,13 @@
   <footer class="pk-foot">
     <label class="pk-check"><input type="checkbox" id="gamut-on" checked> Cảnh báo gamut</label>
     <select id="profile" title="Profile màu (RGB hoặc CMYK dùng để kiểm tra gamut)"></select>
+
+    <div class="pk-docspace" id="pk-docspace" role="radiogroup" aria-label="Hệ màu tài liệu">
+      <span class="pk-docspace-cap">Tài liệu</span>
+      <button type="button" id="pk-doc-rgb" role="radio">RGB</button>
+      <button type="button" id="pk-doc-cmyk" role="radio">CMYK</button>
+      <i class="pk-docspace-dot" id="pk-doc-dot" aria-hidden="true"></i>
+    </div>
     <span id="pk-status" class="pk-status"></span>
   </footer>
 
@@ -84,5 +91,20 @@
   <script src="color-gamut.js"></script>
   <script src="color-field.js"></script>
   <script src="picker.js"></script>
+  <script src="color-safe-ui.js"></script>
+  <script>
+
+    (function () {
+      if (!window.ColorSafe) return;
+      var box = document.getElementById('pk-docspace'), dot = document.getElementById('pk-doc-dot'), st = document.getElementById('pk-status');
+      var h = ColorSafe.bind({
+        rgb: document.getElementById('pk-doc-rgb'),
+        cmyk: document.getElementById('pk-doc-cmyk'),
+        note: function (text, info) { box.title = text; dot.classList.toggle('on', !!(info && info.ok && info.space === 'CMYK' && info.snapshot)); },
+        status: function (text, kind) { st.textContent = text; st.title = text; st.classList.toggle('err', kind === 'err'); }
+      });
+      window.addEventListener('focus', function () { h.refresh(); });
+    }());
+  </script>
 </body>
 </html>

@@ -26,8 +26,8 @@
   var listRendered = false;
 
   function isExploreTab() {
-    var tab = document.body && document.body.dataset && document.body.dataset.tab;
-    return !tab || tab === 'explore';
+    var c = document.querySelector ? document.querySelector('[data-card="explore"]') : null;
+    return !c || c.offsetParent !== null;
   }
 
   function openUrl(url) {
@@ -85,7 +85,7 @@
 
   if (typeof document.addEventListener === 'function') {
     document.addEventListener('tab-changed', function (e) {
-      if (!listRendered && (!e || !e.detail || e.detail === 'explore')) renderList();
+      if (!listRendered && (!e || !e.detail || isExploreTab())) renderList();
     });
   }
 

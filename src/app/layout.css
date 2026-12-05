@@ -1,0 +1,79 @@
+
+
+.lay-off, .lay-hidden { display: none !important; }
+.tabs .tab[hidden] { display: none !important; }
+
+.tabs .tab[data-color] { color: var(--tc); }
+.tabs .tab.on[data-color], .tabs .tab.on[data-color]:hover:not(:disabled) { color: #151515; }
+
+[data-card] { position: relative; }
+.lay-grip { position: absolute; top: 1px; left: 50%; width: 32px; height: 12px; margin-left: -16px; padding: 0; border: 0; border-radius: 999px;
+  background: transparent; color: #8a8a8a; display: flex; align-items: center; justify-content: center; cursor: grab; opacity: 0; z-index: 6;
+  touch-action: none; transition: opacity .15s ease, background-color .15s ease, color .15s ease; }
+[data-card]:hover > .lay-grip, .lay-grip:focus-visible, .lay-grip.is-open { opacity: 1; }
+.lay-grip:hover, .lay-grip.is-open { background: rgba(255,255,255,.12); color: #fff; }
+.lay-grip:focus-visible { outline: 2px solid rgba(255,255,255,.5); outline-offset: 1px; }
+.lay-grip svg { width: 16px; height: 6px; display: block; }
+
+body.lay-dragging, body.lay-dragging * { cursor: grabbing !important; user-select: none !important; }
+body.lay-dragging [data-card]:not(.lay-off):not(.lay-hidden) { height: 40px !important; min-height: 40px !important; max-height: 40px !important;
+  overflow: hidden !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+body.lay-dragging [data-card]::after { content: attr(data-lay-name); position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 20;
+  display: flex; align-items: center; padding: 0 14px; border-radius: inherit; background: #3b3b3b; color: var(--fg, #ddd);
+  font: 600 var(--fs-lg, 15px)/1 var(--font-ui, sans-serif); letter-spacing: 0; text-transform: none; }
+body.lay-dragging [data-card].lay-src::after { background: #2b2b2b; color: #7a7a7a; box-shadow: inset 0 0 0 1.5px #5a5a5a; }
+body.lay-dragging [data-attach], body.lay-dragging .lay-grip, body.lay-dragging .pin-strip { display: none !important; }
+.lay-ph { height: 40px; margin: 0 0 8px; border-radius: 10px; border: 1.5px dashed rgba(255,255,255,.6); background: rgba(255,255,255,.05); }
+.lay-hot { box-shadow: 0 0 0 2px #fff, 0 0 12px rgba(255,255,255,.3) !important; }
+.tabs .tab.lay-hot { transform: scale(1.08); }
+
+.tabs .tab.lay-addtab { display: none; flex: 0 0 26px; padding: 0; color: #bbb; border: 1.5px dashed #777; height: 24px; margin: 1px 0 1px 2px;
+  font-size: 15px; line-height: 1; background: transparent; }
+body.lay-dragging .tabs .tab.lay-addtab { display: inline-flex; }
+.subtabs button.lay-addgroup { flex: 0 0 auto; padding: 0 8px; border: 1.5px dashed #666; color: #bbb; background: transparent; }
+
+.lay-hidebar { position: fixed; left: 10px; right: 10px; bottom: 10px; height: 44px; z-index: 60; display: flex; align-items: center; justify-content: center;
+  gap: 6px; border-radius: 10px; border: 1.5px dashed #888; background: rgba(30,30,30,.94); color: #bbb; font-weight: 600;
+  transform: translateY(80px); transition: transform .18s ease; pointer-events: none; }
+body.lay-dragging .lay-hidebar { transform: none; pointer-events: auto; }
+.lay-hidebar.lay-hot { border-color: var(--err, #ff7378); color: var(--err, #ff7378); box-shadow: none !important; }
+.lay-hidebar svg { width: 15px; height: 15px; }
+
+.lay-ghost { position: fixed; z-index: 99; pointer-events: none; padding: 6px 10px; border-radius: 8px; background: #555; color: #fff;
+  font: 600 12px/1.2 var(--font-ui, sans-serif); box-shadow: 0 8px 24px rgba(0,0,0,.5); border-left: 4px solid var(--gc, #fff);
+  white-space: nowrap; transform: rotate(-2deg); }
+
+.slot-note { margin: 0 0 10px; color: var(--muted, #8a8a8a); font-size: var(--fs-sm, 11px); }
+.slot-note[hidden] { display: none; }
+.lay-empty { border: 1.5px dashed #555; border-radius: 10px; padding: 18px 12px; margin: 0 0 8px; text-align: center; color: #8a8a8a; font-size: var(--fs-sm, 11px); }
+
+.lay-toast { position: fixed; left: 10px; right: 10px; bottom: 10px; z-index: 70; display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+  border-radius: 10px; background: #e4e4e2; color: #151515; font-weight: 600; font-size: var(--fs-sm, 11px); box-shadow: 0 6px 20px rgba(0,0,0,.4); }
+.lay-toast span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lay-toast button { flex: none; border: 0; border-radius: 999px; background: #151515; color: #fff; padding: 3px 10px; font-weight: 600; cursor: pointer; }
+body.lay-dragging .lay-toast { display: none; }
+
+.lay-menu { position: fixed; z-index: 100; min-width: 170px; max-width: 240px; padding: 4px; border-radius: 8px; background: #2a2a2a; border: 1px solid #555;
+  box-shadow: 0 10px 30px rgba(0,0,0,.5); font-size: var(--fs-sm, 11px); color: var(--fg, #ddd); }
+.lay-menu .mi { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 5px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lay-menu .mi:hover, .lay-menu .mi:focus { background: #3d3d3d; outline: 0; }
+.lay-menu .mi.dim { color: #8a8a8a; }
+.lay-menu .mh { padding: 4px 8px 2px; color: #9a9a9a; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; }
+.lay-menu .sw { width: 12px; height: 12px; border-radius: 4px; background: var(--tc); flex: none; }
+.lay-menu .row { display: flex; gap: 4px; padding: 4px 8px; flex-wrap: wrap; margin: 0; }
+.lay-menu .row button { width: 20px; height: 20px; padding: 0; border-radius: 5px; border: 0; cursor: pointer; background: #3a3a3a; color: #ddd;
+  display: grid; place-items: center; }
+.lay-menu .row button.on { box-shadow: 0 0 0 2px #fff; }
+.lay-menu .row button svg { width: 14px; height: 14px; }
+.lay-menu .row button svg .ti-f { display: none; }
+.lay-menu input { width: 100%; height: 24px; margin: 2px 0; padding: 0 6px; border-radius: 5px; border: 1px solid #555; background: #1f1f1f; color: #fff; font: inherit; }
+.lay-menu hr { border: 0; border-top: 1px solid #444; margin: 3px 0; }
+
+.brand .brand-ic.lay-hidden-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; }
+
+.brand .brand-ic + .brand-ic.lay-hidden-btn, .brand .brand-ic + .brand-ic.lay-reset-btn { margin-left: -5px; }
+.brand .brand-ic.lay-hidden-btn[hidden], .brand .brand-ic.lay-reset-btn[hidden] { display: none; }
+.brand .brand-ic.lay-hidden-btn b { position: absolute; top: -2px; right: -3px; min-width: 12px; height: 12px; padding: 0 3px; border-radius: 999px;
+  background: #e4e4e2; color: #151515; font-size: 9px; font-weight: 700; line-height: 12px; text-align: center; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) { .lay-hidebar, .lay-grip { transition: none; } .tabs .tab.lay-hot { transform: none; } }

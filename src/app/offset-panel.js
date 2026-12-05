@@ -204,8 +204,9 @@
   var HOVER_COOLDOWN_MS = 1000;
 
   function isDailyTab() {
-    var tab = document.body && document.body.dataset && document.body.dataset.tab;
-    return !tab || tab === 'daily';
+
+    var c = document.querySelector ? document.querySelector('[data-card="offset-lab"]') : null;
+    return !c || c.offsetParent !== null;
   }
 
   var joinNames = { 0: 'round', 1: 'bevel', 2: 'miter', 'round': 'round', 'bevel': 'bevel', 'miter': 'miter' };
@@ -575,7 +576,7 @@
         if (!document.hidden) inspectSelection();
       });
       document.addEventListener('tab-changed', function (e) {
-        if (!e || !e.detail || e.detail === 'daily') inspectSelection();
+        if (!e || !e.detail || isDailyTab()) inspectSelection();
       });
     }
     var cardEl = document.querySelector ? document.querySelector('.offset-lab-card') : null;

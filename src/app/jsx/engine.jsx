@@ -8,9 +8,18 @@
 #include "color-engine.jsx"
 #include "artboard-size.jsx"
 #include "artboard-create.jsx"
+#include "artboard-fit.jsx"
 #include "offset-engine.jsx"
 #include "align-math.jsx"
 #include "align-engine.jsx"
+#include "superellipse-math.jsx"
+#include "superellipse-engine.jsx"
+#include "relink-engine.jsx"
+#include "text-swap-engine.jsx"
+#include "color-safe-engine.jsx"
+#include "pdf-unpack-engine.jsx"
+#include "qr-engine.jsx"
+#include "layout-grid-host.jsx"
 
 var ENGINE_FORMATS = {
   png: { ext: "png", raster: true, typeConst: "SE_PNG24" },

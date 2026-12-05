@@ -74,6 +74,13 @@
     loadEngine: loadEngine,
     literal: literal,
     listArtboards: function () { return dedupeRead('listArtboards', 'listArtboards()'); },
+    selectionSize: function () { return evalScript('engineSelectionSize()'); },
+
+    layoutGridCall: function (script) {
+      if (script === 'SCCTLMLayout.info()') return dedupeRead('layoutGridInfo', script);
+      if (!/^SCCTLMLayout\.(apply|clear)\("/.test(script)) return Promise.reject(new Error('Lệnh lưới không hợp lệ'));
+      return evalScript(script);
+    },
     setColorSpace: function (space) { return evalScript('engineSetDocumentColorSpace(' + literal(space) + ')'); },
     resizeArtboards: function (job) { return evalScript('engineResizeArtboards(' + literal(JSON.stringify(job)) + ')'); },
     createArtboards: function (spec) { return evalScript('engineCreateArtboards(' + literal(JSON.stringify(spec)) + ')'); },
@@ -94,6 +101,23 @@
     offsetUpdate: function (job) { return evalScript('offsetUpdateExisting(' + literal(JSON.stringify(job)) + ')'); },
     offsetInspect: function () { return dedupeRead('offsetInspect', 'offsetInspectSelection()'); },
     alignObjects: function (job) { return evalScript('engineAlignObjects(' + literal(JSON.stringify(job || {})) + ')'); },
+    superellipseInspect: function () { return dedupeRead('superellipseInspect', 'superellipseInspect()'); },
+    superellipseApply: function (job) { return evalScript('superellipseApply(' + literal(JSON.stringify(job)) + ')'); },
+    superellipseRestore: function () { return evalScript('superellipseRestore()'); },
+    superellipseCreate: function (job) { return evalScript('superellipseCreate(' + literal(JSON.stringify(job)) + ')'); },
+    relinkPeek: function () { return dedupeRead('relinkPeek', 'relinkPeek()'); },
+    relinkScan: function (job) { return evalScript('relinkScan(' + literal(JSON.stringify(job || {})) + ')'); },
+    relinkApply: function (job) { return evalScript('relinkApply(' + literal(JSON.stringify(job)) + ')'); },
+    relinkEmbed: function (job) { return evalScript('relinkEmbed(' + literal(JSON.stringify(job || {})) + ')'); },
+    relinkSelect: function (index) { return evalScript('relinkSelect(' + Number(index) + ')'); },
+    colorSafeInfo: function () { return evalScript('colorSafeInfo()'); },
+    pdfUnpackClean: function (job) { return evalScript('pdfUnpackClean(' + literal(JSON.stringify(job)) + ')'); },
+    colorSafeVivid: function (job) { return evalScript('colorSafeVivid(' + literal(JSON.stringify(job)) + ')'); },
+    colorSafeConvert: function (job) { return evalScript('colorSafeConvert(' + literal(JSON.stringify(job)) + ')'); },
+    textSwapRead: function (job) { return evalScript('textSwapRead(' + literal(JSON.stringify(job || {})) + ')'); },
+    textSwapApply: function (job) { return evalScript('textSwapApply(' + literal(JSON.stringify(job)) + ')'); },
+    qrInspect: function () { return dedupeRead('qrInspect', 'qrInspect()'); },
+    qrCreate: function (job) { return evalScript('qrCreate(' + literal(JSON.stringify(job)) + ')'); },
     // names: every artboard name in index order, so de-duplication matches the engine.
     previewName: function (template, ctx, names, index, isRaster, scaleCount) {
       return evalScript('(function(){var c=' + jsonText(ctx) + ';c.artboard=uniqueArtboardNames(' +

@@ -97,7 +97,7 @@
   // subsequent slider/mode/layout/artboard changes update instantaneously in JS.
   function recalc() {
     var id = ++seq;
-    if (state.tab !== 'pdf' || exporting || estimating) return;
+    if (!pdfShown() || exporting || estimating) return;
     var selected = selectedArtboards();
     if (!Bridge.available) {
       setSizeDisplay('empty', '—', '');
@@ -207,12 +207,14 @@
     });
   }
 
+  function pdfShown() { var c = document.querySelector('[data-card="pdf"]'); return !!c && c.offsetParent !== null; }
+
   function init() {
     document.addEventListener('tab-changed', function (e) {
       var tab = e.detail;
       state.tab = tab;
       seq++;
-      if (tab === 'pdf') {
+      if (pdfShown()) {
         if (cachedProfile) updateEstimateFromCache();
         else setNote('');
       }
@@ -261,6 +263,21 @@
     $('ab-all').addEventListener('click', updateEstimateFromCache);
     $('ab-none').addEventListener('click', updateEstimateFromCache);
     document.addEventListener('artboards-changed', onArtboardsChanged);
+
+    var box = $('artboards'), syncChips = function () {
+      var labs = box.querySelectorAll('label'), on = 0;
+      for (var i = 0; i < labs.length; i++) {
+        var cb = labs[i].querySelector('input'), c = !!(cb && cb.checked);
+        labs[i].classList.toggle('on', c); labs[i].title = labs[i].textContent.trim(); if (c) on++;
+      }
+      if ($('exp-count')) $('exp-count').textContent = labs.length ? on + '/' + labs.length + ' trang' : '';
+    };
+    box.addEventListener('change', syncChips);
+    var later = function () { setTimeout(syncChips, 0); };
+    $('ab-all').addEventListener('click', later);
+    $('ab-none').addEventListener('click', later);
+    if (window.MutationObserver) new MutationObserver(syncChips).observe(box, { childList: true });
+    syncChips();
   }
 
   window.PdfPanel = {

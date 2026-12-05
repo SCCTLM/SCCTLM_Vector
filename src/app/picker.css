@@ -20,7 +20,7 @@ body.picker { padding: 14px 14px 10px; overflow: hidden; user-select: none; }
 .pk-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 .pk-top { display: flex; gap: 10px; align-items: flex-start; }
 .pk-swatches { display: flex; flex-direction: column; align-items: center; width: 74px; }
-.pk-cap { font-size: 10px; color: var(--muted); line-height: 1.3; }
+.pk-cap { font-size: var(--fs-xs); color: var(--muted); line-height: 1.3; }
 .pk-sw { width: 74px; height: 34px; border: 1px solid var(--line); padding: 0; border-radius: 0; }
 #sw-new { border-bottom: 0; }
 #sw-cur { cursor: pointer; }
@@ -57,3 +57,12 @@ select#target { background: var(--field); }
 .pk-foot select { width: 220px; flex: none; padding: 3px 6px; }
 .pk-status { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .pk-status.err { color: var(--err); }
+
+.pk-docspace { display: flex; align-items: center; gap: 2px; flex: none; background: var(--field); border: 1px solid var(--line); border-radius: 999px; padding: 2px 3px 2px 8px; position: relative; }
+.pk-docspace-cap { font-size: 10px; color: var(--muted); margin-right: 4px; }
+.pk-docspace button { height: 20px; padding: 0 8px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer; }
+.pk-docspace button.on { background: var(--green, #4cc479); color: #151515; }
+.pk-docspace button:disabled { opacity: .45; cursor: default; }
+.pk-docspace-dot { position: absolute; top: -2px; right: -2px; width: 7px; height: 7px; border-radius: 50%; background: transparent; }
+.pk-docspace-dot.on { background: #4cc479; box-shadow: 0 0 0 2px var(--bg); }
+.pk-foot select { width: 170px; }

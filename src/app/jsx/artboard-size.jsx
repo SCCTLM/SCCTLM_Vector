@@ -3,10 +3,11 @@
 // An artboard rectangle is [left, top, right, bottom] in points, with top > bottom.
 // Illustrator has no orientation property: portrait and landscape are only a comparison of the sides.
 
-var ARTBOARD_UNITS = ["pt", "mm", "cm", "in", "px"];
+var ARTBOARD_UNITS = ["pt", "mm", "cm", "m", "in", "px"];
 
 // 72 points per inch. Illustrator treats one pixel as one point, so px and pt share a factor.
-var ARTBOARD_PT_PER_UNIT = { pt: 1, mm: 72 / 25.4, cm: 72 / 2.54, "in": 72, px: 1 };
+
+var ARTBOARD_PT_PER_UNIT = { pt: 1, mm: 72 / 25.4, cm: 72 / 2.54, m: 7200 / 2.54, "in": 72, px: 1 };
 
 function artboardPtPerUnit(unit) {
   if (typeof unit !== "string") return null;

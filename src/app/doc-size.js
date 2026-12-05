@@ -6,7 +6,11 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var list = [];
+
+  var UNIT_KEY = 'scctlm.docsize.unit';
   var unit = 'cm';
+  try { var u0 = localStorage.getItem(UNIT_KEY); if (u0 === 'm' || u0 === 'cm' || u0 === 'mm') unit = u0; } catch (e) {   }
+  var found = [];
   var busy = false;
   var docName = '';
   var docPath = '';
@@ -64,15 +68,20 @@
       var typing = document.activeElement === input;
       if (!typing) {
         if (uniform) {
-          var wStr = artboardFormatSize(sizes[0].widthPt, unit);
-          var hStr = artboardFormatSize(sizes[0].heightPt, unit);
+          var wStr = artboardFormatSize(sizes[0].widthPt, unit).replace('.', ',');
+          var hStr = artboardFormatSize(sizes[0].heightPt, unit).replace('.', ',');
           input.value = wStr + unit + ' x ' + hStr + unit;
         } else {
           input.value = '';
         }
       }
-      input.placeholder = mixed ? 'Hỗn hợp' : (!complete ? '-' : '70cm x 30cm');
+      input.placeholder = mixed ? 'Hỗn hợp' : (!complete ? 'Dán thông số…' : '70cm x 30cm');
     }
+    var seg = $('ds-units');
+    if (seg) Array.prototype.forEach.call(seg.querySelectorAll('[data-u]'), function (b) {
+      var on = b.getAttribute('data-u') === unit;
+      b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on));
+    });
 
     if (btnPortrait && btnLandscape && btnSquare) {
       if (uniform) {
@@ -128,19 +137,79 @@
     }).then(function () { setBusy(false); });
   }
 
+  function setUnit(u) {
+    if (u !== 'm' && u !== 'cm' && u !== 'mm') return;
+    unit = u;
+    try { localStorage.setItem(UNIT_KEY, u); } catch (e) {   }
+    var input = $('doc-size-input');
+    if (input && document.activeElement === input) input.blur();
+    render();
+    showFound();
+  }
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function scanText() {
+    var input = $('doc-size-input');
+    var val = input ? input.value.trim() : '';
+    found = val && window.SizePaste ? SizePaste.parse(val, unit) : [];
+
+    var simple = artboardParseCombinedSize(val, unit);
+    if (found.length === 1 && simple && document.activeElement !== input) found = [];
+    showFound();
+  }
+  function showFound() {
+    var box = $('ds-paste');
+    if (!box) return;
+    var input = $('doc-size-input');
+    if (!found.length) {
+      var val = input ? input.value.trim() : '';
+      var typing = input && document.activeElement === input;
+      box.hidden = !(typing && val.length > 3 && !artboardParseCombinedSize(val, unit));
+      box.innerHTML = box.hidden ? '' : '<span class="ds-hint">Chưa thấy kích thước. Ví dụ: 2m4 x 1m2, 60x90cm, rộng 2,5m cao 80cm</span>';
+      return;
+    }
+
+    if (input && input.value.trim() && window.SizePaste) found = SizePaste.parse(input.value.trim(), unit);
+    box.hidden = false;
+    box.innerHTML = '<span class="ds-hint">' + (found.length > 1 ? 'Nhận ra ' + found.length + ' kích thước · bấm để áp:' : 'Hiểu là · Enter hoặc bấm để áp:') + '</span>' +
+      found.map(function (c, i) {
+        var big = SizePaste.tooBig(c);
+        return '<button type="button" class="ds-chip' + (big ? ' is-big' : '') + '" data-i="' + i + '" title="Lấy từ: ' + esc(c.text) + '">' + esc(SizePaste.label(c)) + '</button>' +
+          (big ? '<button type="button" class="ds-chip ds-scale" data-i="' + i + '" data-scale="10" title="Illustrator chỉ cho artboard tối đa 5,78 m mỗi cạnh. Vẽ nhỏ 10 lần, khi in phóng 1000%">Quá 5,78 m · vẽ 1:10</button>' : '');
+      }).join('');
+  }
+  function applyFound(c, scale) {
+    if (!c) return;
+    var s = scale || 1;
+    var wPt = artboardToPt(c.w / s, c.unit), hPt = artboardToPt(c.h / s, c.unit);
+    if (c.unit === 'm' || c.unit === 'cm' || c.unit === 'mm') { unit = c.unit; try { localStorage.setItem(UNIT_KEY, unit); } catch (e) {   } }
+    found = []; showFound();
+    var input = $('doc-size-input');
+    if (input) { skipChange = true; input.value = SizePaste.label(c); input.blur(); skipChange = false; }
+    render();
+    run({ widthPt: wPt, heightPt: hPt }, s > 1 ? 'Đã đổi (tỉ lệ 1:' + s + ', ' + SizePaste.label(c) + ' thật) ' : 'Đã đổi kích thước ');
+  }
+
+  var skipChange = false;
   function applyCustom() {
     var input = $('doc-size-input');
-    if (!input) return;
+    if (!input || skipChange) return;
     var val = input.value.trim();
     if (!val) return;
     var parsed = artboardParseCombinedSize(val, unit);
     if (!parsed) {
-      status('Kích thước không hợp lệ. Ví dụ: 70cm x 30cm, 210mm x 297mm, 1920px x 1080px');
+
+      var list2 = window.SizePaste ? SizePaste.parse(val, unit) : [];
+      if (list2.length === 1 && !SizePaste.tooBig(list2[0])) { applyFound(list2[0]); return; }
+      if (list2.length) { found = list2; showFound(); status(list2.length > 1 ? 'Có ' + list2.length + ' kích thước, bấm chip để chọn.' : 'Quá khổ Illustrator (5,78 m): bấm "vẽ 1:10" hoặc nhập lại.'); return; }
+      status('Chưa thấy kích thước. Ví dụ: 70cm x 30cm, 2m4 x 1m2, rộng 2,5m cao 80cm');
       return;
     }
-    unit = parsed.unit;
-    var wPt = artboardToPt(parsed.width, unit);
-    var hPt = artboardToPt(parsed.height, unit);
+    if (parsed.unit === 'm' || parsed.unit === 'cm' || parsed.unit === 'mm') unit = parsed.unit;
+    var wPt = artboardToPt(parsed.width, parsed.unit);
+    var hPt = artboardToPt(parsed.height, parsed.unit);
+    if (wPt > SizePaste.MAX_PT || hPt > SizePaste.MAX_PT) { found = SizePaste.parse(val, unit); showFound(); status('Quá khổ Illustrator (5,78 m mỗi cạnh).'); return; }
+    found = []; showFound();
     run({ widthPt: wPt, heightPt: hPt }, 'Đã đổi kích thước ');
   }
 
@@ -181,10 +250,33 @@
         if (e.key === 'Enter') {
           e.preventDefault();
           applyCustom();
-          input.blur();
+          skipChange = true; input.blur(); skipChange = false;
         }
       });
       input.addEventListener('change', applyCustom);
+      input.addEventListener('input', scanText);
+      input.addEventListener('focus', function () { input.select(); });
+
+      input.addEventListener('paste', function (e) {
+        var t = e.clipboardData && e.clipboardData.getData('text');
+        if (!t) return;
+        e.preventDefault();
+        input.value = t.replace(/\s*[\r\n]+\s*/g, ' ').trim();
+        scanText();
+      });
+    }
+    var seg = $('ds-units');
+    if (seg) seg.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-u]'); if (b) setUnit(b.getAttribute('data-u'));
+    });
+    var pasteBox = $('ds-paste');
+    if (pasteBox) {
+
+      pasteBox.addEventListener('mousedown', function (e) { if (e.target.closest('.ds-chip')) e.preventDefault(); });
+      pasteBox.addEventListener('click', function (e) {
+        var b = e.target.closest('.ds-chip'); if (!b) return;
+        applyFound(found[Number(b.getAttribute('data-i'))], Number(b.getAttribute('data-scale')) || 1);
+      });
     }
 
     var btnP = $('orient-portrait');
