@@ -17,10 +17,10 @@
   var dataDir = Presets.dataDir();
   var stateFile = path.join(dataDir, 'update-state.json');
   var repo = (window.VectorConfig && window.VectorConfig.UPDATE_REPO) || '';
-  var current = '0.0.0';
+  var current = '0.0.0', build = '';
   var offered = null;
 
-  try { current = JSON.parse(fs.readFileSync(path.join(appDir, 'version.json'), 'utf8')).version; } catch (e) { /* keep default */ }
+  try { var vj = JSON.parse(fs.readFileSync(path.join(appDir, 'version.json'), 'utf8')); current = vj.version; build = vj.build || ''; } catch (e) { /* keep default */ }
 
   function readState() {
     try { return JSON.parse(fs.readFileSync(stateFile, 'utf8')); } catch (e) { return {}; }
@@ -68,7 +68,9 @@
   function setChecking(on) {
     var btn = $('update-check');
     btn.disabled = on;
-    btn.textContent = on ? 'Đang kiểm tra…' : 'Kiểm tra cập nhật';
+
+    btn.title = on ? 'Đang kiểm tra…' : 'Kiểm tra cập nhật';
+    btn.classList.toggle('is-busy', on);
   }
 
   function check(manual) {
@@ -109,7 +111,12 @@
   }
 
   function init() {
-    $('version-label').textContent = 'v' + current;
+
+    $('version-label').textContent = 'v' + current + (build ? ' · ' + build : '');
+
+    var ver = 'Phiên bản ' + $('version-label').textContent;
+    if ($('wordmark')) $('wordmark').title = ver;
+    if ($('reload-panel')) $('reload-panel').title = 'Tải lại panel (' + ver + ')';
     warnDuplicateInstall();
     if (!repo) return; // updates are off in this build
     $('update-check').hidden = false;

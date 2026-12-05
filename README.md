@@ -11,6 +11,12 @@ An Adobe Illustrator panel (CEP) for batch exporting artboards: many artboards, 
 - Artboard size and orientation controls: resize or flip the ticked artboards in place, in pt/mm/cm/in/px, without rebuilding the document. See [docs/artboard-size.md](docs/artboard-size.md).
 - Grid tab that draws a logo construction grid (anchors, handles, outlines, gridlines, fitted circles) from the selected paths. See [docs/logo-grid.md](docs/logo-grid.md).
 - Colour picker window with a live CMYK gamut warning: out-of-gamut colours are greyed across the whole field, using the document's ICC profile, and OK paints the selection. See [docs/color-picker.md](docs/color-picker.md).
+- Header colour button: switch the document between RGB and CMYK while keeping an RGB snapshot in the file's XMP, so the original colours can be restored; a "Làm tươi" (vivid) step for CMYK.
+- QR Code card (Daily): vector QR with a centre logo, 8 module styles, 4 eye frames and 4 eye centres; the error-correction level is raised to cover the logo. Creates the group "SCCTLM QR".
+- Type Lab tab: Magic Line, outline/grid cut, maze, pearl, dots, emoji, tiles, sticker and hologram effects, saved as PNG/SVG; and Super Icon, which turns selected paths into superellipses or creates Apple icon sizes.
+- Artboard tab: new-artboard presets by group with a layout preview, a Layout Grid card (layer "SCCTLM Layout") with automatic page layouts, sizes in m/cm/mm, pasting sizes from order text ("2m4 x 1m2", "rộng 2,5m cao 80cm"), and PDF Unpack, which removes the extra clip groups, empty frames and groups left by an opened PDF.
+- Export tab: Relink (find missing images, relink, embed) and Text Swap (case, number separators, currency, TCVN3/VNI to Unicode).
+- Custom card layout: drag a card to another place or tab, create tabs, hide cards, pin shortcuts to Daily, and reset to the default layout.
 - Naming templates and saved presets.
 - One-step install on Windows and macOS.
 - Self-update from GitHub Releases.

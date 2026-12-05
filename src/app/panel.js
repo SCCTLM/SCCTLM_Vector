@@ -14,8 +14,9 @@
   var artboardCount = 0;
 
   function needsArtboards() {
-    var tab = document.body && document.body.dataset && document.body.dataset.tab;
-    return !tab || tab === 'artboard' || tab === 'pdf';
+
+    var box = $('artboards');
+    return !box || box.offsetParent !== null || !document.body.dataset.tab;
   }
 
   function selectedArtboards() {

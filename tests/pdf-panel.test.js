@@ -16,10 +16,10 @@ test('index.html & panel.css: redesigned Dung lượng dự đoán row and pdf-e
   assert.ok(html.indexOf('pdf-estimate.js') < html.indexOf('pdf-panel.js'), 'pdf-estimate.js loads before pdf-panel.js');
 
   assert.ok(html.includes('class="pdf-size-meta"'), 'label and value are grouped in .pdf-size-meta');
-  assert.ok(html.includes('class="pdf-size-label">Dung lượng dự đoán</span>'));
+  assert.ok(html.includes('class="pdf-size-label">Dung lượng</span>'));
   assert.ok(html.includes('id="pdf-size">—</span>'), 'initial readout shows em-dash');
   assert.ok(html.includes('id="pdf-recalc" class="pdf-recalc-btn"'), 'compact recalc button exists');
-  assert.ok(html.includes('class="pdf-recalc-icon"'), 'recalc button has inline SVG icon');
+  assert.ok(html.includes('class="pdf-recalc-icon'), 'recalc button has inline SVG icon');
 
   assert.match(css, /\.pdf-size-val\s*\{[^}]*font-variant-numeric:\s*tabular-nums;/);
   assert.match(css, /\.pdf-size-row\s*\{[^}]*background:\s*var\(--field\);/);
@@ -66,6 +66,8 @@ function createPanelHarness(profileImpl) {
   const artboardsBox = makeEl('artboards', {
     querySelectorAll(sel) {
       if (sel === 'input:checked') return artboardChecks.filter((c) => c.checked);
+      // Each artboard row is a chip label wrapping its checkbox.
+      if (sel === 'label') return artboardChecks.map((c, i) => makeEl('ab-label-' + i, { textContent: 'Artboard ' + (i + 1), querySelector: () => c }));
       return artboardChecks;
     }
   });
@@ -125,6 +127,8 @@ function createPanelHarness(profileImpl) {
       body: { dataset: { tab: 'pdf' } },
       activeElement: null,
       getElementById(id) { return els[id] || null; },
+      // The PDF card is on screen (offsetParent set), so estimates refresh live.
+      querySelector(sel) { return sel === '[data-card="pdf"]' ? { offsetParent: {} } : null; },
       addEventListener(ev, fn) { (docListeners[ev] = docListeners[ev] || []).push(fn); }
     },
     fireDoc(ev, detail) {

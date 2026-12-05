@@ -5,3 +5,7 @@ This product includes software developed by SCCTLM.
 
 This product bundles CSInterface.js (src/app/lib/CSInterface.js),
 Copyright Adobe Systems Incorporated, from the Adobe CEP-Resources repository.
+
+This product bundles icons from Lucide (https://lucide.dev), used in
+src/app/*.js and src/app/index.html, Copyright (c) Lucide Icons and Contributors,
+licensed under the ISC License. See src/app/assets/LICENSE-lucide.txt.

@@ -4,24 +4,63 @@
   <meta charset="utf-8">
   <title>SCCTLM Vector</title>
   <link rel="stylesheet" href="panel.css">
+  <link rel="stylesheet" href="superellipse.css">
+  <link rel="stylesheet" href="relink.css">
+  <link rel="stylesheet" href="line-lab.css">
+  <link rel="stylesheet" href="layout-grid.css">
+  <link rel="stylesheet" href="layout-tweaks.css">
+  <link rel="stylesheet" href="artboard-v2.css">
+  <link rel="stylesheet" href="ui-standard.css">
+  <link rel="stylesheet" href="btn-flow.css">
+<link rel="stylesheet" href="layout.css">
+<link rel="stylesheet" href="qr.css">
+  <script> (function(){try{var m=/[?&]std=([01])/.exec(location.search);var v=m?m[1]:localStorage.getItem('scctlm.std');if(m&&!/[?&]frame=/.test(location.search))localStorage.setItem('scctlm.std',m[1]);if(v!=='0')document.documentElement.className+=' std-v2-pending';}catch(e){}document.addEventListener('DOMContentLoaded',function(){if(/std-v2-pending/.test(document.documentElement.className))document.body.classList.add('std-v2');});})();</script>
 </head>
 <body data-tab="daily">
   <header class="brand">
     <img class="logo" src="assets/logo.svg" width="22" height="22" alt="">
-    <span class="wordmark">SCCTLM <b>Vector</b></span>
-    <button id="open-picker" class="open-picker" title="Mở bảng chọn màu có cảnh báo gamut CMYK">
-      <span class="open-picker-dot" aria-hidden="true"></span>Màu CMYK
+    <span class="wordmark" id="wordmark">SCCTLM <b>Vector</b></span>
+    <span id="version-label" class="version" hidden></span>
+
+    <button id="reload-panel" class="brand-ic" type="button" title="Tải lại panel và engine ExtendScript sau khi sửa mã; không cần khởi động lại Illustrator" aria-label="Tải lại panel"><svg aria-hidden="true" class="lu" viewBox="0 0 24 24" stroke="currentColor" data-lucide="rotate-cw"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" /> <path d="M21 3v5h-5" /></svg></button>
+    <button id="update-check" class="brand-ic" type="button" title="Kiểm tra cập nhật" aria-label="Kiểm tra cập nhật" hidden><svg aria-hidden="true" class="lu" viewBox="0 0 24 24" stroke="currentColor" data-lucide="download"><path d="M12 15V3" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /> <path d="m7 10 5 5 5-5" /></svg></button>
+
+    <button id="open-picker" class="open-picker" type="button" aria-haspopup="dialog" aria-expanded="false" title="Hệ màu tài liệu (đổi RGB ⇄ CMYK không bị nhạt) và bảng chọn màu CMYK">
+      <span class="open-picker-dot" aria-hidden="true"></span>Màu<span class="hc-default"> CMYK</span><span class="hc-mode" id="hc-mode"></span>
     </button>
+    <div class="hc-pop" id="hc-pop" role="dialog" aria-label="Hệ màu tài liệu" hidden>
+      <div class="hc-row">
+        <span class="hc-title">Hệ màu tài liệu</span>
+        <div class="color-mode-toggle hc-seg" role="radiogroup" aria-label="Hệ màu tài liệu">
+          <button type="button" class="color-mode-btn" id="hc-rgb" role="radio">RGB</button>
+          <button type="button" class="color-mode-btn" id="hc-cmyk" role="radio">CMYK</button>
+        </div>
+      </div>
+      <p class="color-safe-note" id="hc-note"></p>
+      <div class="hc-vivid" id="hc-vivid" hidden title="Cho file đã bị nhạt màu vì từng sang CMYK mà không lưu màu gốc: tăng độ tươi (bão hoà) của màu RGB. Chỉ gần đúng, không phải màu gốc. Ctrl+Z để bỏ.">
+        <span class="hc-vivid-cap">Làm tươi</span>
+        <select id="hc-vivid-amt" aria-label="Mức làm tươi"><option value="0.15">Nhẹ</option><option value="0.3" selected>Vừa</option><option value="0.5">Mạnh</option></select>
+        <button type="button" class="hc-vivid-btn" data-scope="sel" title="Làm tươi các đối tượng đang chọn">Vùng chọn</button>
+        <button type="button" class="hc-vivid-btn" data-scope="doc" title="Làm tươi cả file (kể cả màu spot, gradient)">Cả file</button>
+      </div>
+      <button type="button" class="hc-open" id="hc-open-picker"><span class="open-picker-dot" aria-hidden="true"></span>Mở bảng chọn màu CMYK…</button>
+    </div>
   </header>
 
   <div id="tabs" class="tabs">
-    <button class="tab on" data-tab="daily">Daily</button>
-    <button class="tab" data-tab="artboard">Artboard</button>
-    <button class="tab" data-tab="pdf">PDF</button>
-    <button class="tab" data-tab="explore">Khám phá</button>
+    <button class="tab on" data-tab="daily" title="Daily" aria-label="Daily"><svg class="tab-ic" viewBox="20 20 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22,37l18-15,18,15v19c0,1.1-.9,2-2,2h-10v-12c0-1.1-.9-2-2-2h-8c-1.1,0-2,.9-2,2v12h-10c-1.1,0-2-.9-2-2V37Z"/></svg><span class="tab-label">Daily</span></button>
+    <button class="tab" data-tab="typelab" title="Type Lab" aria-label="Type Lab"><svg class="tab-ic" viewBox="84 20 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><rect x="86" y="22" width="36" height="36" rx="8"/><path d="M95,34v-3h18v3M104,31v18M99,49h10"/></svg><span class="tab-label">Type Lab</span></button>
+    <button class="tab" data-tab="artboard" title="Artboard" aria-label="Artboard"><svg class="tab-ic" viewBox="148 20 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M158,50h-4c-2.21,0-4-1.79-4-4v-20c0-2.21,1.79-4,4-4h20c2.21,0,4,1.79,4,4v4"/><rect x="158" y="30" width="28" height="28" rx="5"/></svg><span class="tab-label">Artboard</span></button>
+    <button class="tab" data-tab="pdf" title="Export" aria-label="Export"><svg class="tab-ic" viewBox="212 20 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M232,48v-26M222,32l10-10,10,10M214,46v8c0,2.21,1.79,4,4,4h28c2.21,0,4-1.79,4-4v-8"/></svg><span class="tab-label">Export</span></button>
+    <button class="tab" data-tab="explore" title="Khám phá" aria-label="Khám phá"><svg class="tab-ic" viewBox="276 20 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="296" cy="40" r="18"/><path d="M305.4,30.6l-6,12.8-12.8,6,6-12.8L305.4,30.6Z"/></svg><span class="tab-label">Khám phá</span></button>
   </div>
 
-  <section data-pane="daily" class="logo-lab-card">
+  <div class="subtabs offset-joins-toggle" data-group="daily" data-pane="daily" role="tablist" aria-label="Mục trong tab Daily">
+    <button type="button" class="lnl-join-btn" data-sub="tools" data-show='[data-card="logo-lab"], [data-card="offset-lab"], #align-card' role="tab" title="Logo Lab · Offset Lab · Căn chỉnh">Công cụ</button>
+    <button type="button" class="lnl-join-btn" data-sub="qr" data-show="#qr-card" role="tab" title="Tạo mã QR vector, có logo ở giữa">QR Code</button>
+  </div>
+
+  <section data-pane="daily" class="logo-lab-card" data-card="logo-lab">
     <div class="offset-header">Logo Lab</div>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
       <symbol id="ll-i-anchors" viewBox="0 0 24 24"><rect x="7.5" y="7.5" width="9" height="9" rx="1" fill="#378ef0" stroke="#ffffff" stroke-width="1.6"/></symbol>
@@ -52,13 +91,13 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ll-i-handles"/></svg>
           </button>
           <button type="button" class="ll-toggle" data-el="outlines" aria-pressed="false" title="Đường viền">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ll-i-outlines"/></svg>
+            <svg aria-hidden="true" class="lu" viewBox="0 0 24 24" stroke="currentColor" data-lucide="square-dashed"><path d="M5 3a2 2 0 0 0-2 2" /> <path d="M19 3a2 2 0 0 1 2 2" /> <path d="M21 19a2 2 0 0 1-2 2" /> <path d="M5 21a2 2 0 0 1-2-2" /> <path d="M9 3h1" /> <path d="M9 21h1" /> <path d="M14 3h1" /> <path d="M14 21h1" /> <path d="M3 9v1" /> <path d="M21 9v1" /> <path d="M3 14v1" /> <path d="M21 14v1" /></svg>
           </button>
           <button type="button" class="ll-toggle" data-el="circles" aria-pressed="false" title="Vòng tròn">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ll-i-circles"/></svg>
+            <svg aria-hidden="true" class="lu" viewBox="0 0 24 24" stroke="currentColor" data-lucide="circle"><circle cx="12" cy="12" r="10" /></svg>
           </button>
           <button type="button" class="ll-toggle" data-el="gridlines" aria-pressed="false" title="Đường lưới">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ll-i-gridlines"/></svg>
+            <svg aria-hidden="true" class="lu" viewBox="0 0 24 24" stroke="currentColor" data-lucide="hash"><line x1="4" x2="20" y1="9" y2="9" /> <line x1="4" x2="20" y1="15" y2="15" /> <line x1="10" x2="8" y1="3" y2="21" /> <line x1="16" x2="14" y1="3" y2="21" /></svg>
           </button>
         </div>
 
@@ -100,7 +139,7 @@
       <!-- Section: Vòng tròn -->
       <div class="ll-more-group">
         <span class="ll-more-head">
-          <span class="ll-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ll-i-circles"/></svg></span>
+          <span class="ll-ico"><svg aria-hidden="true" class="lu" viewBox="0 0 24 24" stroke="currentColor" data-lucide="circle"><circle cx="12" cy="12" r="10" /></svg></span>
           <span>Vòng tròn</span>
         </span>
         <div class="ll-more-row">
@@ -161,7 +200,7 @@
       <!-- Section: Đường viền (Outlines) -->
       <div class="ll-more-group">
         <span class="ll-more-head">
-          <span class="ll-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ll-i-outlines"/></svg></span>
+          <span class="ll-ico"><svg aria-hidden="true" class="lu" viewBox="0 0 24 24" stroke="currentColor" data-lucide="square-dashed"><path d="M5 3a2 2 0 0 0-2 2" /> <path d="M19 3a2 2 0 0 1 2 2" /> <path d="M21 19a2 2 0 0 1-2 2" /> <path d="M5 21a2 2 0 0 1-2-2" /> <path d="M9 3h1" /> <path d="M9 21h1" /> <path d="M14 3h1" /> <path d="M14 21h1" /> <path d="M3 9v1" /> <path d="M21 9v1" /> <path d="M3 14v1" /> <path d="M21 14v1" /></svg></span>
           <span>Đường viền (Outlines)</span>
         </span>
         <div class="ll-more-row">
@@ -194,21 +233,22 @@
       <div class="ll-btn-row">
         <button type="button" id="ll-generate" class="primary ll-main-btn" title="Vẽ các thành phần đã bật">Tạo lưới</button>
         <button type="button" id="ll-generate-all" class="secondary ll-main-btn" title="Vẽ tất cả 5 thành phần trong một lần chạy">Tạo tất cả</button>
-      </div>
-      <div class="ll-sub-btn-row">
-        <button type="button" id="ll-restyle" class="ll-sub-btn" title="Cập nhật nhanh màu sắc và kích thước lên layer lưới đang có">Áp dụng kiểu</button>
-        <button type="button" id="ll-clear" class="ll-sub-btn ll-clear" title="Xoá layer SCCTLM Grid">Xoá lưới</button>
+        <button type="button" id="ll-restyle" class="ll-sub-btn ll-icon-act" title="Áp dụng kiểu: cập nhật nhanh màu sắc và kích thước lên layer lưới đang có" aria-label="Áp dụng kiểu"><svg aria-hidden="true" class="lu" viewBox="0 0 24 24" stroke="currentColor" data-lucide="palette"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z" /> <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /> <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /> <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /> <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /></svg></button>
+        <button type="button" id="ll-clear" class="ll-sub-btn ll-clear ll-icon-act" title="Xoá lưới: xoá layer SCCTLM Grid" aria-label="Xoá lưới"><svg aria-hidden="true" class="lu" viewBox="0 0 24 24" stroke="currentColor" data-lucide="trash-2"><path d="M10 11v6" /> <path d="M14 11v6" /> <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /> <path d="M3 6h18" /> <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg></button>
       </div>
     </div>
   </section>
 
-  <section data-pane="daily" class="offset-lab-card">
-    <div class="offset-header">Offset Lab</div>
-    <div id="offset-edit-badge" class="offset-edit-badge" style="display:none;">
-      <span class="offset-edit-dot"></span>
-      <span class="offset-edit-text">Đang chỉnh sửa viền đã tạo</span>
-    </div>
-    <div class="offset-preview-box">
+  <section data-pane="daily" class="offset-lab-card" data-card="offset-lab">
+    <div class="ofl-body">
+      <div class="lnl-head ofl-head"><div class="offset-header">Offset Lab</div></div>
+      <div class="offset-joins-toggle ofl-joins" id="offset-joins-toggle" role="radiogroup" aria-label="Kiểu bo góc">
+        <button type="button" class="offset-join-btn on" data-join="round" id="offset-join-round" role="radio" aria-checked="true">Bo tròn</button>
+        <button type="button" class="offset-join-btn" data-join="miter" id="offset-join-miter" role="radio" aria-checked="false">Góc nhọn</button>
+        <button type="button" class="offset-join-btn" data-join="bevel" id="offset-join-bevel" role="radio" aria-checked="false">Vát góc</button>
+      </div>
+      <label class="ofl-miter" for="offset-miter-input" title="Giới hạn góc nhọn (Miter limit): dùng cho kiểu Góc nhọn"><span class="offset-miter-label">Giới hạn</span><input type="number" id="offset-miter-input" class="offset-miter-input" value="4" min="1" max="50"></label>
+      <div class="offset-preview-box ofl-preview">
       <svg id="offset-preview-svg" viewBox="0 0 160 140" class="offset-preview-svg" aria-label="Bản xem trước đường viền">
         <defs>
           <clipPath id="offset-preview-clip"><path id="offset-preview-clip-path" d="M 46 5 L 33 38 L 34 39 L 45 33 L 56 34 L 59 36 L 62 41 L 62 48 L 63 49 L 73 44 L 75 49 L 80 54 L 84 55 L 84 59 L 79 60 L 61 104 L 55 110 L 50 113 L 35 114 L 31 112 L 33 105 L 37 106 L 47 105 L 53 99 L 58 88 L 57 87 L 47 87 L 46 82 L 42 75 L 35 69 L 30 68 L 33 62 L 43 60 L 51 54 L 52 46 L 50 44 L 40 43 L 34 46 L 26 55 L 13 87 L 3 87 L 3 86 L 35 6 L 36 5 L 45 5 Z M 62 50 L 57 58 L 53 61 L 43 65 L 53 76 L 58 86 L 68 61 L 78 59 L 69 55 L 63 49 Z" fill-rule="evenodd" /></clipPath>
@@ -220,8 +260,17 @@
           <path id="offset-preview-fg-path" d="M 46 5 L 33 38 L 34 39 L 45 33 L 56 34 L 59 36 L 62 41 L 62 48 L 63 49 L 73 44 L 75 49 L 80 54 L 84 55 L 84 59 L 79 60 L 61 104 L 55 110 L 50 113 L 35 114 L 31 112 L 33 105 L 37 106 L 47 105 L 53 99 L 58 88 L 57 87 L 47 87 L 46 82 L 42 75 L 35 69 L 30 68 L 33 62 L 43 60 L 51 54 L 52 46 L 50 44 L 40 43 L 34 46 L 26 55 L 13 87 L 3 87 L 3 86 L 35 6 L 36 5 L 45 5 Z M 62 50 L 57 58 L 53 61 L 43 65 L 53 76 L 58 86 L 68 61 L 78 59 L 69 55 L 63 49 Z" />
         </g>
       </svg>
+      </div>
+      <div class="offset-mode-toggle ofl-mode" id="offset-mode-toggle" role="radiogroup" aria-label="Chế độ offset">
+        <button type="button" class="offset-mode-btn on" data-mode="sticker" id="offset-mode-sticker" role="radio" aria-checked="true">Sticker</button>
+        <button type="button" class="offset-mode-btn" data-mode="standard" id="offset-mode-standard" role="radio" aria-checked="false">Offset Path</button>
+      </div>
     </div>
 
+    <div id="offset-edit-badge" class="offset-edit-badge" style="display:none;">
+      <span class="offset-edit-dot"></span>
+      <span class="offset-edit-text">Đang chỉnh sửa viền đã tạo</span>
+    </div>
     <div class="offset-slider-row">
       <span class="offset-label">Độ rộng</span>
       <input type="range" id="offset-width-slider" class="offset-slider" min="-50" max="100" value="20" aria-label="Độ rộng viền">
@@ -230,17 +279,6 @@
         <span class="offset-unit">px</span>
       </div>
       <span id="offset-width-val" class="offset-val" style="display:none;">20px</span>
-    </div>
-
-    <div class="offset-joins-toggle" id="offset-joins-toggle" role="radiogroup" aria-label="Kiểu bo góc">
-      <button type="button" class="offset-join-btn on" data-join="round" id="offset-join-round" role="radio" aria-checked="true">Bo tròn</button>
-      <button type="button" class="offset-join-btn" data-join="miter" id="offset-join-miter" role="radio" aria-checked="false">Góc nhọn</button>
-      <button type="button" class="offset-join-btn" data-join="bevel" id="offset-join-bevel" role="radio" aria-checked="false">Vát góc</button>
-    </div>
-
-    <div class="offset-miter-row">
-      <label for="offset-miter-input" class="offset-miter-label">Giới hạn nhọn</label>
-      <input type="number" id="offset-miter-input" class="offset-miter-input" value="4" min="1" max="50">
     </div>
 
     <div class="offset-color-row">
@@ -260,11 +298,7 @@
         <input type="text" id="offset-hex-input" class="offset-hex-input" value="#1FC8FF" maxlength="7" spellcheck="false" title="Mã màu HEX">
       </div>
       <button type="button" id="offset-eyedropper-btn" class="offset-eyedropper-btn" title="Hút màu">
-        <svg class="offset-eyedropper-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="m12 9-8.414 8.414A2 2 0 0 0 3 18.828v1.344a2 2 0 0 1-.586 1.414A2 2 0 0 1 3.828 21h1.344a2 2 0 0 0 1.414-.586L15 12"/>
-          <path d="m18 9 .4.4a1 1 0 1 1-3 3l-3.8-3.8a1 1 0 1 1 3-3l.4.4 3.4-3.4a1 1 0 1 1 3 3z"/>
-          <path d="m2 22 .414-.414"/>
-        </svg>
+        <svg class="offset-eyedropper-icon lu" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="pipette"><path d="m12 9-8.414 8.414A2 2 0 0 0 3 18.828v1.344a2 2 0 0 1-.586 1.414A2 2 0 0 1 3.828 21h1.344a2 2 0 0 0 1.414-.586L15 12" /> <path d="m18 9 .4.4a1 1 0 1 1-3 3l-3.8-3.8a1 1 0 1 1 3-3l.4.4 3.4-3.4a1 1 0 1 1 3 3z" /> <path d="m2 22 .414-.414" /></svg>
       </button>
     </div>
 
@@ -277,11 +311,6 @@
       <button type="button" class="offset-swatch" data-color="#F15A41" style="background:#F15A41;" title="#F15A41"></button>
       <button type="button" class="offset-swatch" data-color="#9F58A3" style="background:#9F58A3;" title="#9F58A3"></button>
       <button type="button" class="offset-swatch" data-color="#7464AC" style="background:#7464AC;" title="#7464AC"></button>
-    </div>
-
-    <div class="offset-mode-toggle" id="offset-mode-toggle" role="radiogroup" aria-label="Chế độ offset">
-      <button type="button" class="offset-mode-btn on" data-mode="sticker" id="offset-mode-sticker" role="radio" aria-checked="true">Sticker</button>
-      <button type="button" class="offset-mode-btn" data-mode="standard" id="offset-mode-standard" role="radio" aria-checked="false">Offset Path</button>
     </div>
 
     <div class="offset-options-row">
@@ -299,7 +328,7 @@
     <button type="button" id="offset-apply" class="primary offset-apply-btn">Tạo viền</button>
   </section>
 
-  <section data-pane="daily" class="align-card" id="align-card">
+  <section data-pane="daily" class="align-card" id="align-card" data-card="align">
     <div class="offset-header">Căn chỉnh</div>
 
     <div class="align-group">
@@ -387,14 +416,192 @@
     </div>
   </section>
 
-
-  <section data-pane="artboard" class="artboard">
-    <h4 class="doc-size-title">Tạo artboard</h4>
-    <div class="ab-search-wrap">
-      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
-      <input class="ab-search" type="search" placeholder="Tìm kích thước..." aria-label="Tìm kích thước">
+  <section data-pane="daily" class="offset-lab-card qr-card" id="qr-card" data-card="qr">
+    <div class="lnl-head qr-head">
+      <div class="offset-header" title="QR Code · tạo mã QR bằng path vector ngay trong Illustrator, logo ở giữa là đối tượng đang chọn">QR Code</div>
+      <span class="qr-ver" id="qr-ver" title="Version · số ô mỗi cạnh. Càng ít ô, mỗi ô càng to khi in nhỏ">v1 · 21×21</span>
+      <button type="button" class="lnl-icon-btn qr-help-btn" id="qr-help-btn" aria-expanded="false" aria-controls="qr-help" title="Cách dùng">?</button>
     </div>
-    <div class="ab-chips" role="group" aria-label="Lọc khổ">
+    <div class="qr-help" id="qr-help" hidden>
+      <p><b>Ít ô = in nhỏ vẫn quét được.</b> Card tự chọn mã gọn nhất; link ngắn, viết HOA (chỉ tên miền) sẽ ít ô hơn.</p>
+      <p><b>Logo:</b> chọn logo (vector) trong Illustrator rồi bấm Tạo QR. Logo được chép vào giữa, co vừa ô, file gốc giữ nguyên.</p>
+      <p><b>Sửa lỗi Auto:</b> lấy mức nhỏ nhất mà logo vẫn quét được. Chấm xanh = an toàn; cam = logo to quá.</p>
+      <p>Kết quả là group <b>SCCTLM QR</b> toàn path vector (Body · Eyes · Balls · Logo), file CMYK dùng đen K100.</p>
+    </div>
+
+    <div class="qr-stage" id="qr-stage">
+      <div class="qr-tile" id="qr-tile" aria-label="Xem trước mã QR"></div>
+      <span class="qr-badge" id="qr-badge"></span>
+      <span class="qr-mm" id="qr-mm-badge"></span>
+    </div>
+
+    <div class="qr-input">
+      <textarea id="qr-text" rows="2" spellcheck="false" placeholder="Dán link hoặc gõ nội dung…" aria-label="Nội dung QR">https://scctlm.vn</textarea>
+      <span class="qr-mode" id="qr-mode"></span>
+    </div>
+    <div class="qr-tip" id="qr-tip" hidden></div>
+
+    <div class="offset-joins-toggle lnl-seg qr-tabs" id="qr-tabs" role="tablist" aria-label="Nhóm tuỳ chỉnh">
+      <button type="button" class="lnl-join-btn on" data-p="body" role="tab" title="Kiểu ô dữ liệu"><svg class="lu qr-ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg><span>Ô</span></button>
+      <button type="button" class="lnl-join-btn" data-p="eye" role="tab" title="Kiểu 3 mắt định vị (khung + lõi)"><svg class="lu qr-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg><span>Mắt</span></button>
+      <button type="button" class="lnl-join-btn" data-p="logo" role="tab" title="Logo giữa + mức sửa lỗi"><svg class="lu qr-ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg><span>Logo</span></button>
+      <button type="button" class="lnl-join-btn" data-p="color" role="tab" title="Màu ô, màu mắt, nền"><svg class="lu qr-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></svg><span>Màu</span></button>
+    </div>
+
+    <div class="qr-pane" data-p="body">
+      <div class="qr-styles" id="qr-body" role="radiogroup" aria-label="Kiểu ô"></div>
+    </div>
+    <div class="qr-pane" data-p="eye" hidden>
+      <div class="qr-sub">Khung</div>
+      <div class="qr-styles qr-styles-sm" id="qr-eye" role="radiogroup" aria-label="Kiểu khung mắt"></div>
+      <div class="qr-sub">Lõi</div>
+      <div class="qr-styles qr-styles-sm" id="qr-ball" role="radiogroup" aria-label="Kiểu lõi mắt"></div>
+    </div>
+    <div class="qr-pane" data-p="logo" hidden>
+      <div class="qr-logo-row">
+        <label class="offset-opt-label qr-logo-on" title="Khoét chỗ giữa mã cho logo"><input type="checkbox" id="qr-logo-on" checked> Logo giữa</label>
+        <span class="qr-logo-src" id="qr-logo-src" title="Logo = đối tượng đang chọn trong Illustrator lúc bấm Tạo QR">Chưa chọn logo</span>
+      </div>
+      <div class="offset-slider-row qr-logo-size">
+        <span class="offset-label">Cỡ logo</span>
+        <input type="range" id="qr-logo-size" class="offset-slider" min="8" max="34" value="22" aria-label="Cỡ logo (% cạnh mã)">
+        <div class="offset-val-box"><input type="number" id="qr-logo-size-input" class="offset-val-input" value="22" min="8" max="34" aria-label="Cỡ logo"><span class="offset-unit">%</span></div>
+      </div>
+      <div class="offset-joins-toggle lnl-seg qr-shape" id="qr-logo-shape" role="radiogroup" aria-label="Kiểu khoét">
+        <button type="button" class="lnl-join-btn on" data-v="square" role="radio" title="Khoét vuông"><svg class="lu qr-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="2.5 2.5"/><rect x="8" y="8" width="8" height="8" rx="1.5"/></svg><span>Vuông</span></button>
+        <button type="button" class="lnl-join-btn" data-v="circle" role="radio" title="Khoét tròn"><svg class="lu qr-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="2.5 2.5"/><circle cx="12" cy="12" r="4.5"/></svg><span>Tròn</span></button>
+      </div>
+      <div class="qr-sub">Sửa lỗi <span class="qr-sub-r" id="qr-ecl-note"></span></div>
+      <div class="offset-joins-toggle lnl-seg qr-ecl" id="qr-ecl" role="radiogroup" aria-label="Mức sửa lỗi">
+        <button type="button" class="lnl-join-btn on" data-v="auto" role="radio" title="Mức nhỏ nhất (ít ô nhất) mà logo vẫn quét được">Auto</button>
+        <button type="button" class="lnl-join-btn" data-v="L" role="radio" title="L · sửa 7 % — ít ô nhất, không nên có logo">L</button>
+        <button type="button" class="lnl-join-btn" data-v="M" role="radio" title="M · sửa 15 %">M</button>
+        <button type="button" class="lnl-join-btn" data-v="Q" role="radio" title="Q · sửa 25 %">Q</button>
+        <button type="button" class="lnl-join-btn" data-v="H" role="radio" title="H · sửa 30 % — logo to nhất, nhiều ô hơn">H</button>
+      </div>
+    </div>
+    <div class="qr-pane" data-p="color" hidden>
+      <div class="qr-colors">
+        <label class="qr-color" title="Màu ô dữ liệu"><input type="color" id="qr-fg" value="#1f1e1d"><span>Ô</span></label>
+        <label class="qr-color" title="Màu 3 mắt định vị"><input type="color" id="qr-eyec" value="#1f1e1d"><span>Mắt</span></label>
+        <label class="offset-opt-label qr-bg" title="Thêm ô nền trắng phía sau (bỏ chọn = nền trong suốt)"><input type="checkbox" id="qr-bg" checked> Nền trắng</label>
+      </div>
+      <div class="qr-swatches" id="qr-swatches" aria-label="Màu nhanh"></div>
+      <div class="qr-note">Nền tối hoặc màu nhạt làm mã khó quét — giữ ô đậm trên nền sáng.</div>
+    </div>
+
+    <div class="offset-slider-row qr-size-row">
+      <span class="offset-label">Cỡ in</span>
+      <input type="range" id="qr-mm" class="offset-slider" min="10" max="80" value="20" aria-label="Cạnh mã QR (mm, gồm lề trắng)">
+      <div class="offset-val-box"><input type="number" id="qr-mm-input" class="offset-val-input" value="20" min="5" max="1000" step="any" aria-label="Cỡ in"><span class="offset-unit">mm</span></div>
+    </div>
+
+    <button type="button" id="qr-create" class="primary offset-apply-btn">Tạo QR</button>
+    <div class="rl-status qr-status" id="qr-status" role="status"></div>
+  </section>
+
+  <div class="subtabs offset-joins-toggle" data-group="artboard" data-pane="artboard" role="tablist" aria-label="Mục trong tab Artboard">
+    <button type="button" class="lnl-join-btn" data-sub="create" data-show="#ab2-card" role="tab" title="Tạo artboard theo khổ mạng xã hội / YouTube / tuỳ chỉnh">Tạo mới</button>
+    <button type="button" class="lnl-join-btn" data-sub="grid" data-show="#lg-card" role="tab" title="Lưới bố cục: guide cột / hàng / Modular / Baseline cho artboard">Lưới</button>
+    <button type="button" class="lnl-join-btn" data-sub="doc" data-show=".doc-card" role="tab" title="Danh sách artboard, kích thước, hệ màu của tài liệu đang mở">Tài liệu</button>
+  </div>
+
+  <section data-pane="artboard" class="offset-lab-card ab2-card" id="ab2-card" data-card="ab-create">
+    <div class="lnl-head">
+      <div class="offset-header" title="Tạo artboard theo khổ mạng xã hội, in ấn, màn hình hoặc tự chỉnh">Artboard</div>
+      <div class="offset-joins-toggle lnl-seg ab2-seg" id="ab2-tabs" role="radiogroup" aria-label="Cách chọn khổ">
+        <button type="button" class="lnl-join-btn on" data-tab2="preset" role="radio" aria-checked="true" title="Chọn từ khổ mẫu">Mẫu</button>
+        <button type="button" class="lnl-join-btn" data-tab2="custom" role="radio" aria-checked="false" title="Tự nhập / kéo khổ, lấy khổ vùng chọn">Tuỳ chỉnh</button>
+      </div>
+      <button type="button" class="lnl-icon-btn ab2-icon-btn" id="ab2-find-btn" aria-expanded="false" title="Tìm khổ mẫu (tên, mã album, 1080x1350…)">
+        <svg aria-hidden="true" class="lu" viewBox="0 0 24 24" stroke="currentColor" data-lucide="search"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+      </button>
+    </div>
+    <div class="ab2-find" id="ab2-find" hidden><input type="search" id="ab2-q" placeholder="Tìm: story, 05A, 1080x1350…" aria-label="Tìm khổ mẫu" spellcheck="false"></div>
+
+    <div class="ab2-stage" id="ab2-stage" data-fill="height" data-fill-max="330" title="Lăn chuột: đổi số lượng · Shift + lăn: đổi khoảng cách">
+      <svg id="ab2-svg" aria-label="Xem trước artboard sẽ tạo"></svg>
+      <span class="ab2-cap" id="ab2-cap"></span>
+      <button type="button" class="ab2-rot" id="ab2-rot" title="Đổi chiều dọc ↔ ngang" aria-label="Đổi chiều">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="5" width="7" height="9" rx="1.2"/><path d="M8 2.2h3.2a2.6 2.6 0 0 1 2.6 2.6v2.8M12.2 5.9l1.6 1.7 1.6-1.7"/></svg>
+      </button>
+      <span class="ab2-count" id="ab2-count"></span>
+      <i class="ab2-handle" id="ab2-handle" hidden title="Kéo để đổi khổ · tự hít tỉ lệ chuẩn (Alt: bỏ hít, Shift: bước 1 px)"></i>
+    </div>
+
+    <div class="ab2-preset" id="ab2-preset">
+      <div class="lnl-modes ab2-modes" id="ab2-cats" role="group" aria-label="Nhóm khổ">
+        <button type="button" class="lnl-mode-btn ab2-cat" data-cat="fav" title="Bài vuông, bài dọc, Story + các mẫu đã gắn sao (chuột phải vào mẫu để gắn sao)"><svg class="lnl-mode-ic lu" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="star"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z" /></svg><span>Hay dùng</span></button>
+        <button type="button" class="lnl-mode-btn ab2-cat" data-cat="ig" title="Instagram: vuông, dọc 4:5, Story, ngang"><svg class="lnl-mode-ic" viewBox="0 0 14 14" aria-hidden="true"><rect x="1.5" y="1.5" width="11" height="11" rx="3.2"/><circle cx="7" cy="7" r="2.6"/><circle class="f" cx="10.3" cy="3.7" r=".8"/></svg><span>Instagram</span></button>
+        <button type="button" class="lnl-mode-btn ab2-cat" data-cat="fb" title="Facebook: bài đăng, ảnh bìa, sự kiện, link"><svg class="lnl-mode-ic" viewBox="0 0 14 14" aria-hidden="true"><path d="M8.6 12.5V7.4h1.9l.3-2H8.6V4.2c0-.6.2-1 1-1h1.1V1.5H9.2C7.6 1.5 6.6 2.5 6.6 4.1v1.3H4.9v2h1.7v5.1"/></svg><span>Facebook</span></button>
+        <button type="button" class="lnl-mode-btn ab2-cat" data-cat="album" title="Album Facebook MHK: 1 đến 10 ảnh ghép sẵn"><svg class="lnl-mode-ic" viewBox="0 0 14 14" aria-hidden="true"><rect x="1.5" y="1.5" width="5" height="5" rx="1"/><rect x="7.5" y="1.5" width="5" height="5" rx="1"/><rect x="1.5" y="7.5" width="3" height="5" rx=".8"/><rect x="5.5" y="7.5" width="3" height="5" rx=".8"/><rect x="9.5" y="7.5" width="3" height="5" rx=".8"/></svg><span>Album</span></button>
+        <button type="button" class="lnl-mode-btn ab2-cat" data-cat="tt" title="TikTok: video, ảnh bìa"><svg class="lnl-mode-ic" viewBox="0 0 14 14" aria-hidden="true"><path d="M8 1.5v7.6a2.6 2.6 0 1 1-2.6-2.6M8 1.5c.3 1.8 1.6 3 3.6 3.1"/></svg><span>TikTok</span></button>
+        <button type="button" class="lnl-mode-btn ab2-cat" data-cat="yt" title="YouTube: thumbnail, banner, Shorts, video"><svg class="lnl-mode-ic" viewBox="0 0 14 14" aria-hidden="true"><rect x="1.2" y="3" width="11.6" height="8" rx="2.4"/><path class="f" d="M5.8 5.3v3.4L8.8 7z"/></svg><span>YouTube</span></button>
+        <button type="button" class="lnl-mode-btn ab2-cat" data-cat="print" title="In ấn: khổ A, Letter, danh thiếp, poster (1 pt = 1/72 inch)"><svg class="lnl-mode-ic lu" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="file-text"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /></svg><span>In ấn</span></button>
+        <button type="button" class="lnl-mode-btn ab2-cat" data-cat="screen" title="Màn hình: desktop, laptop, iPhone, iPad, web"><svg class="lnl-mode-ic lu" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="monitor"><rect width="20" height="14" x="2" y="3" rx="2" /> <line x1="8" x2="16" y1="21" y2="21" /> <line x1="12" x2="12" y1="17" y2="21" /></svg><span>Màn hình</span></button>
+      </div>
+      <div class="offset-joins-toggle lnl-seg ab2-album-seg" id="ab2-album-seg" hidden role="radiogroup" aria-label="Số ảnh trong album">
+        <button type="button" class="lnl-join-btn" data-ag="0">1 ảnh</button><button type="button" class="lnl-join-btn" data-ag="1">2–3</button><button type="button" class="lnl-join-btn" data-ag="2">4–5</button><button type="button" class="lnl-join-btn" data-ag="3">6–10</button>
+      </div>
+      <div class="ab2-chips" id="ab2-chips" role="group" aria-label="Khổ mẫu (Shift / Ctrl: chọn nhiều, chuột phải: gắn sao)"></div>
+    </div>
+
+    <div class="ab2-custom" id="ab2-custom" hidden>
+      <div class="ab2-ratios" id="ab2-ratios" role="group" aria-label="Tỉ lệ nhanh">
+        <button type="button" data-r="1:1" title="Vuông">1:1</button><button type="button" data-r="4:5" title="Post dọc">4:5</button><button type="button" data-r="9:16" title="Story / Reels / TikTok">9:16</button><button type="button" data-r="16:9" title="YouTube / slide">16:9</button><button type="button" data-r="595:842" title="Khổ A dọc · 1 : √2">A</button>
+      </div>
+      <div class="ab2-size-row">
+        <div class="offset-val-box ab2-size"><input type="number" id="ab2-w" class="offset-val-input" min="1" max="16383" step="1" value="1080" aria-label="Rộng"><span class="offset-unit">W</span></div>
+        <button type="button" class="ab2-swap" id="ab2-swap" title="Đổi W ↔ H">⇄</button>
+        <div class="offset-val-box ab2-size"><input type="number" id="ab2-h" class="offset-val-input" min="1" max="16383" step="1" value="1080" aria-label="Cao"><span class="offset-unit">H</span></div>
+        <button type="button" class="ab2-pill" id="ab2-lock" aria-pressed="false" title="Khoá tỉ lệ khi kéo / nhập">Khoá</button>
+      </div>
+      <button type="button" class="offset-apply-btn lnl-svg-btn ab2-fit" id="ab2-fit" title="Lấy khung bao các hình đang chọn trên artboard">Lấy khổ vùng chọn</button>
+    </div>
+
+    <div class="offset-slider-row ab2-row">
+      <span class="offset-label lnl-label">Số lượng</span>
+      <input type="range" id="ab2-n-slider" class="offset-slider" min="1" max="20" step="1" value="1" aria-label="Số lượng">
+      <div class="offset-val-box"><input type="number" id="ab2-n" class="offset-val-input" min="1" max="20" step="1" value="1" aria-label="Số lượng"><span class="offset-unit">×</span></div>
+    </div>
+    <div class="offset-slider-row ab2-row">
+      <span class="offset-label lnl-label">Khoảng cách</span>
+      <input type="range" id="ab2-gap-slider" class="offset-slider" min="0" max="400" step="10" value="40" aria-label="Khoảng cách">
+      <div class="offset-val-box"><input type="number" id="ab2-gap" class="offset-val-input" min="0" max="1000" step="10" value="40" aria-label="Khoảng cách"><span class="offset-unit">px</span></div>
+    </div>
+
+    <div class="ab2-opts">
+      <div class="ab2-bgs" id="ab2-bgs" role="radiogroup" aria-label="Nền">
+        <button type="button" class="ab2-bg" data-bg="white" title="Nền trắng" aria-label="Nền trắng"></button>
+        <button type="button" class="ab2-bg" data-bg="black" title="Nền đen" aria-label="Nền đen"></button>
+        <button type="button" class="ab2-bg" data-bg="transparent" title="Không nền (trong suốt)" aria-label="Không nền"></button>
+      </div>
+      <button type="button" class="ab2-pill" id="ab2-guides" aria-pressed="false" title="Thêm guide vùng an toàn">Guide</button>
+      <div class="offset-joins-toggle lnl-seg ab2-doc" id="ab2-doc" role="radiogroup" aria-label="Tạo ở đâu">
+        <button type="button" class="lnl-join-btn on" data-doc="new" title="Tạo tài liệu mới">Mới</button>
+        <button type="button" class="lnl-join-btn" data-doc="current" title="Thêm vào tài liệu đang mở">Đang mở</button>
+      </div>
+    </div>
+    <div class="ab2-name-row" id="ab2-name-row"><input type="text" id="ab2-name" maxlength="60" value="SCCTLM_Social" aria-label="Tên tài liệu mới" title="Tên tài liệu mới" spellcheck="false"></div>
+
+    <div class="lnl-apply-row">
+      <button type="button" id="ab2-create" class="primary offset-apply-btn ab2-create">Tạo artboard</button>
+    </div>
+    <div class="ab2-status" id="ab2-status" role="status" aria-live="polite"></div>
+  </section>
+
+  <section data-pane="artboard" class="artboard ab-legacy">
+    <h4 class="doc-size-title">Tạo artboard</h4>
+    <div class="ab-find">
+      <div class="ab-search-wrap">
+        <svg aria-hidden="true" class="lu" viewBox="0 0 24 24" stroke="currentColor" data-lucide="search"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+        <input class="ab-search" type="search" placeholder="Tìm khổ, vd. 1080…" aria-label="Tìm kích thước">
+      </div>
+      <select class="ab-filter" aria-label="Lọc khổ" title="Lọc khổ">
+        <option value="all">Tất cả</option><option value="album">Album</option><option value="youtube">YouTube</option><option value="custom">Tùy chỉnh</option>
+      </select>
+    </div>
+    <div class="ab-chips" role="group" aria-label="Lọc khổ" hidden>
       <button type="button" class="ab-chip is-active" data-filter="all">Tất cả</button>
       <button type="button" class="ab-chip" data-filter="album">Album</button>
       <button type="button" class="ab-chip" data-filter="youtube">YouTube</button>
@@ -403,12 +610,26 @@
     <div class="ab-sections"></div>
     <p class="ab-empty" hidden>Không có khổ nào khớp.</p>
     <div class="ab-group ab-custom-group" hidden>
-      <div class="ab-section-title" role="button" tabindex="0" aria-expanded="true"><svg class="ab-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>Kích thước tùy chỉnh</div>
-      <div class="ab-group-body ab-custom-row">
-        <input class="ab-custom-w" type="number" min="1" max="16383" value="1080" aria-label="Rộng (px)">
-        <span>×</span>
-        <input class="ab-custom-h" type="number" min="1" max="16383" value="1080" aria-label="Cao (px)">
-        <span>px</span>
+      <div class="ab-section-title" role="button" tabindex="0" aria-expanded="true"><svg class="ab-chevron lu" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="chevron-down"><path d="m6 9 6 6 6-6" /></svg>Kích thước tùy chỉnh</div>
+      <div class="ab-group-body ab-custom-body">
+        <div class="ab-ratios" role="group" aria-label="Tỉ lệ nhanh">
+          <button type="button" class="ab-ratio-chip" data-r="1:1" title="Vuông">1:1</button>
+          <button type="button" class="ab-ratio-chip" data-r="4:5" title="Post dọc Instagram / Facebook">4:5</button>
+          <button type="button" class="ab-ratio-chip" data-r="9:16" title="Story / Reels / TikTok">9:16</button>
+          <button type="button" class="ab-ratio-chip" data-r="16:9" title="YouTube / slide">16:9</button>
+          <button type="button" class="ab-ratio-chip" data-r="595:842" title="Khổ A (A4, A3…) dọc · 1 : √2">A</button>
+        </div>
+        <div class="ab-drag" title="Kéo góc để đổi khổ · tự hít vào tỉ lệ chuẩn (giữ Alt để bỏ hít, Shift = bước 1 px)">
+          <div class="ab-drag-rect"><span class="ab-drag-label"></span><i class="ab-drag-handle" aria-hidden="true"></i></div>
+        </div>
+        <div class="ab-custom-row">
+          <input class="ab-custom-w" type="number" min="1" max="16383" value="1080" aria-label="Rộng (px)">
+          <button type="button" class="ab-swap" title="Đổi chiều dọc ↔ ngang" aria-label="Đổi chiều">⇄</button>
+          <input class="ab-custom-h" type="number" min="1" max="16383" value="1080" aria-label="Cao (px)">
+          <span>px</span>
+          <label class="ab-lock" title="Khoá tỉ lệ khi kéo"><input class="ab-lock-in" type="checkbox"><span>Khoá</span></label>
+        </div>
+        <button type="button" class="ab-fit-sel" title="Đặt khổ tuỳ chỉnh bằng khung bao các hình đang chọn">Lấy khổ vùng chọn</button>
       </div>
     </div>
     <div class="ab-group ab-setup" aria-label="Thiết lập">
@@ -418,32 +639,127 @@
           <button type="button" class="ab-mode is-active" data-mode="new" aria-pressed="true" title="Mở tài liệu mới chứa các artboard">Tài liệu mới</button>
           <button type="button" class="ab-mode" data-mode="current" aria-pressed="false" title="Thêm artboard vào bên phải tài liệu đang mở">File hiện tại</button>
         </div>
-        <label class="ab-field"><span>Tên bộ</span><input class="ab-name" type="text" value="SCCTLM_Social" maxlength="60" spellcheck="false"></label>
+        <label class="ab-field ab-field-name" title="Tên bộ artboard"><span>Tên bộ</span><input class="ab-name" type="text" value="SCCTLM_Social" maxlength="60" spellcheck="false"></label>
         <div class="ab-field-row">
-          <label class="ab-field ab-field-gap"><span>Khoảng cách</span><input class="ab-gap" type="number" min="0" max="1000" value="40"><em>px</em></label>
+          <label class="ab-field ab-field-gap" title="Khoảng cách giữa các artboard"><span>Cách</span><input class="ab-gap" type="number" min="0" max="1000" value="40"><em>px</em></label>
           <label class="ab-field ab-field-bg"><span>Nền</span><select class="ab-background"><option value="transparent">Trong suốt</option><option value="white">Trắng</option><option value="black">Đen</option></select></label>
+          <label class="ab-switch" title="Guide vùng an toàn (safe area)"><span>Guide</span><input class="ab-guides" type="checkbox"><i aria-hidden="true"></i></label>
         </div>
-        <label class="ab-switch"><span>Guide vùng an toàn</span><input class="ab-guides" type="checkbox"><i aria-hidden="true"></i></label>
       </div>
     </div>
     <div class="ab-footer">
+      <div class="ab-plan" aria-hidden="true" hidden></div>
       <div class="ab-summary-row"><svg class="ab-summary-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7"/><path d="M4.8 8.2l2.2 2.2 4.2-4.6"/></svg><span class="ab-summary"></span></div>
-      <button type="button" class="ab-create">Tạo artboard</button>
+      <button type="button" class="ab-create" title="RGB · 1 px = 1 pt">Tạo artboard</button>
       <p class="ab-note">RGB · 1 px = 1 pt</p>
     </div>
   </section>
 
-  <section class="artboards-shared">
-    <h4 class="doc-size-title"><span data-pane="artboard">Artboard</span><span data-pane="pdf">Danh sách trang</span></h4>
-    <div class="row">
-      <button id="ab-all">Tất cả</button>
-      <button id="ab-none">Bỏ chọn</button>
+  <section data-pane="artboard" class="offset-lab-card lg-card" id="lg-card" data-card="layout-grid">
+  <div class="lg-app">
+
+    <header class="top">
+      <button id="lg-backBtn" class="link-btn" type="button" hidden>
+        <svg aria-hidden="true" class="lu" viewBox="0 0 24 24" stroke="currentColor" data-lucide="chevron-left"><path d="m15 18-6-6 6-6" /></svg><span data-i18n="back"></span>
+      </button>
+      <div id="lg-brand" class="brand offset-header" title="Layout Grid · lưới bố cục">
+        Layout Grid
+      </div>
+      <div class="top-r">
+        <select id="lg-unit" aria-label="Unit" hidden><option value="mm">mm</option><option value="px">px</option><option value="pt">pt</option><option value="in">in</option></select>
+        <button id="lg-langBtn" class="chip-btn" type="button" aria-label="Language" hidden>EN</button>
+      </div>
+    </header>
+    <div id="lg-docLine" class="docline" aria-live="polite"></div>
+
+    <main id="lg-home" class="screen">
+      <div class="stage" id="lg-homeStage" data-fill="height" data-fill-max="420"><svg id="lg-homePv" class="pv" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Preview"></svg>
+        <span id="lg-homeMeta" class="stage-meta"></span></div>
+      <div class="sec-lab" id="lg-sugTitle"></div>
+      <div id="lg-sugList" class="sug-list" role="list"></div>
+      <div class="seg" role="radiogroup" aria-label="Target">
+        <label><input type="radio" name="lg-target" value="active" checked><span id="lg-tActive"></span></label>
+        <label><input type="radio" name="lg-target" value="all"><span id="lg-tAll"></span></label>
+      </div>
+    </main>
+
+    <main id="lg-edit" class="screen" hidden>
+      <div class="types" id="lg-types" role="radiogroup" aria-label="Grid type"></div>
+      <div class="counts">
+        <div class="stepper" id="lg-colStep" data-k="columns"><button type="button" data-d="-1" aria-label="-">−</button><output></output><button type="button" data-d="1" aria-label="+">+</button></div>
+        <div class="stepper" id="lg-rowStep" data-k="rows"><button type="button" data-d="-1" aria-label="-">−</button><output></output><button type="button" data-d="1" aria-label="+">+</button></div>
+      </div>
+      <div class="stage" id="lg-editStage" data-fill="height" data-fill-max="440">
+        <svg id="lg-editPv" class="pv" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Preview">
+          <g id="lg-gridLayer"></g>
+          <g id="lg-handleLayer">
+            <rect id="lg-hMargin" class="handle h-margin" rx="3" tabindex="0" role="slider"></rect>
+            <rect id="lg-hGutter" class="handle h-gutter" rx="3" tabindex="0" role="slider"></rect>
+          </g>
+        </svg>
+        <span id="lg-dragTip" class="drag-tip" hidden></span>
+        <span id="lg-editMeta" class="stage-meta"></span>
+      </div>
+      <div class="vals">
+        <label class="v" id="lg-vGutter"><span data-i18n="gutter"></span><input id="lg-gutter" type="number" min="0" step="0.5"></label>
+        <label class="v"><span data-i18n="margin"></span><input id="lg-margin" type="number" min="0" step="0.5"></label>
+        <label class="v"><span data-i18n="bleed"></span><input id="lg-bleed" type="number" min="0" step="0.5"></label>
+        <label class="v" id="lg-vLead" hidden><span data-i18n="lead"></span><input id="lg-baseline" type="number" min="1" step="0.5"></label>
+      </div>
+      <p id="lg-error" class="error" role="alert" hidden></p>
+      <p class="hint" data-i18n="dragHint"></p>
+    </main>
+
+    <div class="lg-auto" id="lg-auto">
+      <div class="lg-auto-head" id="lg-auto-head" role="button" tabindex="0" aria-expanded="true" title="Dàn trang tự động bằng chữ mẫu, theo đúng lưới đang chọn">
+        <svg class="ab-chevron lu" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="chevron-down"><path d="m6 9 6 6 6-6" /></svg><span class="sec-lab">Dàn trang tự động</span><span class="lg-auto-sum" id="lg-auto-sum"></span>
+      </div>
+      <div class="lg-auto-body">
+        <div class="lg-auto-style" id="lg-auto-style" role="group" aria-label="Kiểu dàn">
+          <button type="button" data-s="free" title="Tự do · mọi kiểu bố cục">Tự do</button><button type="button" data-s="image" title="Ảnh chủ đạo · ưu tiên kiểu nhiều ảnh">Ảnh</button><button type="button" data-s="balance" title="Cân bằng chữ và ảnh">Cân bằng</button><button type="button" data-s="text" title="Chữ chủ đạo · ít hoặc không ảnh">Chữ</button>
+        </div>
+        <div class="lg-auto-cands" id="lg-auto-cands"></div>
+        <div class="lg-auto-nav">
+          <button type="button" class="lg-auto-arrow" id="lg-auto-prev" title="Bộ phương án trước">‹</button>
+          <button type="button" class="lg-auto-dice" id="lg-auto-dice" title="Sinh 3 phương án mới (chữ mẫu ngẫu nhiên)"><svg class="dice2" viewBox="0 0 22 16" aria-hidden="true"><g class="d1"><rect x="1" y="3" width="10" height="10" rx="2.4" fill="#B8EE8A"/><circle cx="3.9" cy="5.9" r="1" fill="#1F1E1D"/><circle cx="6" cy="8" r="1" fill="#1F1E1D"/><circle cx="8.1" cy="10.1" r="1" fill="#1F1E1D"/></g><g class="d2"><rect x="11" y="2" width="10" height="10" rx="2.4" fill="#D984F7"/><circle cx="13.9" cy="4.9" r="1" fill="#1F1E1D"/><circle cx="18.1" cy="4.9" r="1" fill="#1F1E1D"/><circle cx="13.9" cy="9.1" r="1" fill="#1F1E1D"/><circle cx="18.1" cy="9.1" r="1" fill="#1F1E1D"/></g></svg>Phương án khác</button>
+          <button type="button" class="lg-auto-arrow" id="lg-auto-next" title="Bộ phương án sau">›</button>
+          <span class="lg-auto-cnt" id="lg-auto-cnt"></span>
+        </div>
+        <div class="lg-auto-opts">
+          <span class="lg-auto-img" title="Số ô ảnh cho các kiểu rải ảnh">Ảnh <button type="button" id="lg-auto-imgMinus" aria-label="Bớt ảnh">−</button><b id="lg-auto-imgN">3</b><button type="button" id="lg-auto-imgPlus" aria-label="Thêm ảnh">+</button></span>
+          <label class="lg-auto-chk" title="Tô khối theo vai trò (tiêu đề / sapo / ảnh) thay vì chữ mẫu"><input type="checkbox" id="lg-auto-block"> Khối màu</label>
+        </div>
+        <p class="lg-auto-tag" id="lg-auto-tag"></p>
+      </div>
     </div>
-    <div id="artboards" class="list"></div>
-    <div id="doc-size" class="doc-size-block" data-pane="artboard">
-      <h4 class="doc-size-title">Kích thước</h4>
+    <footer class="foot">
+      <div id="lg-status" class="status" aria-live="polite"></div>
+      <div class="actions" id="lg-homeActions">
+        <button id="lg-customBtn" type="button" class="ghost wide"><span data-i18n="custom"></span>
+          <svg aria-hidden="true" class="lu" viewBox="0 0 24 24" stroke="currentColor" data-lucide="chevron-right"><path d="m9 18 6-6-6-6" /></svg></button>
+      </div>
+      <div class="actions" id="lg-editActions" hidden>
+        <button id="lg-saveBtn" type="button" class="ghost icon" title=""><svg aria-hidden="true" class="lu" viewBox="0 0 24 24" stroke="currentColor" data-lucide="star"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z" /></svg></button>
+        <button id="lg-clearBtn" type="button" class="ghost icon" title=""><svg aria-hidden="true" class="lu" viewBox="0 0 24 24" stroke="currentColor" data-lucide="trash-2"><path d="M10 11v6" /> <path d="M14 11v6" /> <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /> <path d="M3 6h18" /> <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg></button>
+        <button id="lg-applyBtn" type="button" class="lg-apply"></button>
+      </div>
+    </footer>
+  </div>
+  </section>
+
+  <section class="artboards-shared doc-card" data-pane="artboard" data-card="doc">
+    <div class="ab-slot" data-slot="doc"></div>
+    <div id="doc-size" class="doc-size-block">
+      <div class="ds-head">
+        <h4 class="doc-size-title">Kích thước</h4>
+        <div class="color-mode-toggle ds-units" id="ds-units" role="radiogroup" aria-label="Đơn vị kích thước">
+          <button type="button" class="color-mode-btn" data-u="m" role="radio" title="Mét">m</button>
+          <button type="button" class="color-mode-btn" data-u="cm" role="radio" title="Xen-ti-mét">cm</button>
+          <button type="button" class="color-mode-btn" data-u="mm" role="radio" title="Mi-li-mét">mm</button>
+        </div>
+      </div>
       <div class="doc-size-row">
-        <input id="doc-size-input" class="doc-size-input" type="text" placeholder="70cm x 30cm" spellcheck="false" title="Nhập kích thước (ví dụ: 70cm x 30cm, 210mm x 297mm, 1920px x 1080px)">
+        <input id="doc-size-input" class="doc-size-input" type="text" placeholder="70cm x 30cm" spellcheck="false" title="Gõ hoặc dán nguyên đoạn thông số (vd: Bạt 2m4 x 1m2, in 1 mặt) — panel tự lấy kích thước. Số không có đơn vị dùng nút m · cm · mm">
         <div class="orient-group" id="orient-group">
           <button id="orient-portrait" class="orient-btn" title="Khổ dọc (Portrait)" type="button">
             <svg class="orient-icon" viewBox="0 0 52.30 63.03" width="24" height="29" aria-hidden="true">
@@ -486,9 +802,10 @@
           </button>
         </div>
       </div>
+      <div class="ds-paste" id="ds-paste" role="listbox" aria-label="Kích thước nhận ra" hidden></div>
     </div>
 
-    <div id="color-mode" class="color-mode-block" data-pane="artboard">
+    <div id="color-mode" class="color-mode-block">
       <div class="color-mode-header">
         <h4 class="color-mode-title">Hệ màu</h4>
         <button id="open-picker-artboard" class="open-picker" type="button" title="Mở bảng chọn màu có cảnh báo gamut CMYK">
@@ -499,11 +816,43 @@
         <button type="button" class="color-mode-btn on" id="color-mode-rgb" data-space="RGB" role="radio" aria-checked="true">RGB</button>
         <button type="button" class="color-mode-btn" id="color-mode-cmyk" data-space="CMYK" role="radio" aria-checked="false">CMYK</button>
       </div>
+      <p class="color-safe-note" id="color-safe-note" title="Đổi hệ màu an toàn: sang CMYK thì lưu màu RGB gốc vào file .ai; về RGB thì trả lại màu gốc cho đối tượng chưa sửa màu. Ảnh nhúng, mesh, hiệu ứng không trả được."></p>
+    </div>
+
+    <div id="pu-card" class="color-mode-block pu-block">
+      <div class="color-mode-header">
+        <h4 class="color-mode-title" title="Dọn file .ai / .pdf từ máy khác sau khi Embed: bỏ clipping mask thừa, xoá khung mờ, bung nhóm. Chỉ làm những bước không đổi hình nhìn thấy; clip cắt thật được giữ.">PDF Unpack</h4>
+        <div class="color-mode-toggle pu-scope" id="pu-scope" role="radiogroup" aria-label="Phạm vi dọn">
+          <button type="button" class="color-mode-btn" data-scope="sel" role="radio" title="Các đối tượng đang chọn (vd trang PDF vừa embed)">Vùng chọn</button>
+          <button type="button" class="color-mode-btn" data-scope="doc" role="radio" title="Mọi đối tượng không khoá / không ẩn trong file">Cả file</button>
+        </div>
+      </div>
+      <div class="pu-steps">
+        <label class="offset-opt-label" title="Bỏ clipping mask hình chữ nhật không cắt gì (khung cả trang, ảnh vừa khít khung). Clip cắt thật / mask hình tròn được giữ"><input type="checkbox" id="pu-clip" checked><svg class="pu-ic" viewBox="0 0 24 24" aria-hidden="true"><rect class="pu-dash" x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="m7 15.5 3-3 2.5 2.5 1.5-1.5 3 3"/><circle cx="14" cy="10" r="1"/></svg> Clip thừa</label>
+        <label class="offset-opt-label" title="Xoá khung mờ: path không fill, không stroke; khung chữ rỗng"><input type="checkbox" id="pu-empty" checked><svg class="pu-ic" viewBox="0 0 24 24" aria-hidden="true"><rect class="pu-dash" x="3" y="3" width="18" height="18" rx="2"/><path d="m9.5 9.5 5 5m0-5-5 5"/></svg> Khung rỗng</label>
+        <label class="offset-opt-label" title="Bung nhóm chỉ có 1 thứ, xoá nhóm rỗng"><input type="checkbox" id="pu-groups" checked><svg class="pu-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="8.5" y="8.5" width="7" height="7" rx="1.5"/></svg> Nhóm thừa</label>
+        <label class="offset-opt-label" title="Vùng chọn: bung một lớp nhóm ngoài cùng (cả trang dính một nhóm)"><input type="checkbox" id="pu-outer" checked><svg class="pu-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="6.5" y="6.5" width="6.5" height="6.5" rx="1.2"/><rect x="11" y="11" width="6.5" height="6.5" rx="1.2"/></svg> Nhóm ngoài</label>
+      </div>
+      <div class="pu-sum" id="pu-sum" hidden></div>
+      <button type="button" class="primary offset-apply-btn" id="pu-run">Xem trước</button>
+      <p class="color-safe-note" id="pu-note"></p>
     </div>
   </section>
 
-  <section data-pane="pdf" class="pdf-card">
-    <div class="offset-header">Chế độ</div>
+  <section class="artboards-shared ab-list-card" data-pane="pdf" data-attach="pdf">
+    <div class="ab-slot" data-slot="pdf">
+      <div class="ab-block" id="ab-block">
+        <h4 class="doc-size-title"><span class="t-doc">Artboard</span><span class="t-pdf">Xuất PDF <em class="exp-count" id="exp-count"></em></span></h4>
+        <div class="row">
+          <button id="ab-all">Tất cả</button>
+          <button id="ab-none">Bỏ chọn</button>
+        </div>
+        <div id="artboards" class="list" data-fill="max" data-fill-max="520"></div>
+      </div>
+    </div>
+  </section>
+
+  <section data-pane="pdf" class="pdf-card" data-card="pdf">
     <div id="pdf-modes" class="pdf-modes">
       <button type="button" class="pdf-mode on" data-mode="print" title="Ảnh giữ nguyên độ phân giải (không giảm mẫu).">
         <svg class="pdf-mode-icon" viewBox="0 0 136 136" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 36.32 43.63 L 36.32 14.39 L 99.68 14.39 L 99.68 43.63" stroke="currentColor" stroke-width="6.34" stroke-linecap="round" stroke-linejoin="round"/><path d="M 34.94 94.8 L 16.83 94.8 C 11.44 94.8 7.08 90.44 7.08 85.06 L 7.08 55.82 C 7.08 49.09 12.54 43.63 19.26 43.63 L 116.74 43.63 C 123.47 43.63 128.92 49.09 128.92 55.82 L 128.92 85.06 C 128.92 90.44 124.56 94.8 119.17 94.8 L 99.68 94.8" stroke="currentColor" stroke-width="6.34" stroke-linecap="round" stroke-linejoin="round"/><rect x="36.32" y="77.75" width="63.36" height="43.86" stroke="currentColor" stroke-width="6.34" stroke-linecap="round" stroke-linejoin="round"/><path d="M 50.94 92.37 L 85.06 92.37 M 50.94 104.55 L 75.31 104.55" stroke="currentColor" stroke-width="6.34" stroke-linecap="round" stroke-linejoin="round"/><circle cx="107.29" cy="62.76" r="6.46" fill="var(--green-accent, #35c779)"/></svg>
@@ -517,9 +866,9 @@
 
     <div class="pdf-box">
       <div id="pdf-quality-row" class="pdf-seg" role="radiogroup" aria-label="Chất lượng">
-        <button type="button" class="pdf-seg-btn" data-compression="80" role="radio" aria-checked="false">Thấp</button>
-        <button type="button" class="pdf-seg-btn" data-compression="50" role="radio" aria-checked="false">Trung bình</button>
-        <button type="button" class="pdf-seg-btn on" data-compression="20" role="radio" aria-checked="true">Cao</button>
+        <button type="button" class="pdf-seg-btn" data-compression="80" role="radio" aria-checked="false"><svg class="ui-ic ga-ic" aria-hidden="true" viewBox="0 0 14 14" data-ga="34"><path class="ga-track" d="M1.5 10.5 A5.5 5.5 0 0 1 12.5 10.5"/><path class="ga-arc" pathLength="100" d="M1.5 10.5 A5.5 5.5 0 0 1 12.5 10.5" style="--v:34"/><line class="ga-needle" x1="7" y1="10.5" x2="7" y2="6" style="--a:-28.8deg"/><circle class="ga-hub" cx="7" cy="10.5" r="1.3"/></svg>Thấp</button>
+        <button type="button" class="pdf-seg-btn" data-compression="50" role="radio" aria-checked="false"><svg class="ui-ic ga-ic" aria-hidden="true" viewBox="0 0 14 14" data-ga="67"><path class="ga-track" d="M1.5 10.5 A5.5 5.5 0 0 1 12.5 10.5"/><path class="ga-arc" pathLength="100" d="M1.5 10.5 A5.5 5.5 0 0 1 12.5 10.5" style="--v:67"/><line class="ga-needle" x1="7" y1="10.5" x2="7" y2="6" style="--a:30.6deg"/><circle class="ga-hub" cx="7" cy="10.5" r="1.3"/></svg>Trung bình</button>
+        <button type="button" class="pdf-seg-btn on" data-compression="20" role="radio" aria-checked="true"><svg class="ui-ic ga-ic" aria-hidden="true" viewBox="0 0 14 14" data-ga="100"><path class="ga-track" d="M1.5 10.5 A5.5 5.5 0 0 1 12.5 10.5"/><path class="ga-arc" pathLength="100" d="M1.5 10.5 A5.5 5.5 0 0 1 12.5 10.5" style="--v:100"/><line class="ga-needle" x1="7" y1="10.5" x2="7" y2="6" style="--a:90.0deg"/><circle class="ga-hub" cx="7" cy="10.5" r="1.3"/></svg>Cao</button>
       </div>
       <div class="pdf-slider-row">
         <span class="pdf-label">Tỉ lệ nén</span>
@@ -532,30 +881,26 @@
       </div>
       <div class="pdf-size-row">
         <div class="pdf-size-meta">
-          <span class="pdf-size-label">Dung lượng dự đoán</span>
+          <span class="pdf-size-label">Dung lượng</span>
           <span class="pdf-size-val is-empty" id="pdf-size">—</span>
         </div>
         <button type="button" id="pdf-recalc" class="pdf-recalc-btn" title="Ước tính nhanh dung lượng PDF từ tài liệu hiện tại (không ghi tệp tạm). Nhấn lại sau khi chỉnh sửa artwork.">
-          <svg class="pdf-recalc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
-            <path d="M21 3v6h-6"/>
-          </svg>
+          <svg class="pdf-recalc-icon lu" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="rotate-cw"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" /> <path d="M21 3v5h-5" /></svg>
           <span class="pdf-recalc-label">Tính toán</span>
         </button>
       </div>
       <div class="pdf-note" id="pdf-estimate-note"></div>
     </div>
 
-    <div class="offset-header pdf-sub">Bố cục</div>
     <div id="pdf-layout" class="pdf-layout" role="radiogroup" aria-label="Bố cục">
-      <button type="button" class="pdf-layout-btn on" data-layout="single" role="radio" aria-checked="true">Gộp nhiều trang</button>
-      <button type="button" class="pdf-layout-btn" data-layout="separate" role="radio" aria-checked="false">Lẻ từng trang</button>
+      <button type="button" class="pdf-layout-btn on" data-layout="single" role="radio" aria-checked="true"><svg class="lu ui-ic" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="file-stack"><path d="M11 21a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1" /> <path d="M16 16a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1" /> <path d="M21 6a2 2 0 0 0-.586-1.414l-2-2A2 2 0 0 0 17 2h-3a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1z" /></svg>Gộp nhiều trang</button>
+      <button type="button" class="pdf-layout-btn" data-layout="separate" role="radio" aria-checked="false"><svg class="lu ui-ic" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="files"><path d="M15 2h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8" /> <path d="M16.706 2.706A2.4 2.4 0 0 0 15 2v5a1 1 0 0 0 1 1h5a2.4 2.4 0 0 0-.706-1.706z" /> <path d="M5 7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 1.732-1" /></svg>Lẻ từng trang</button>
     </div>
 
     <div class="pdf-box pdf-folder">
-      <div class="offset-header">Thư mục xuất</div>
-      <div class="pdf-folder-row">
-        <input id="outdir" type="text" spellcheck="false" aria-label="Thư mục xuất">
+      <div class="pdf-folder-row" title="Thư mục xuất">
+        <svg class="exp-folder-ic lu" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="folder"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></svg>
+        <input id="outdir" type="text" spellcheck="false" aria-label="Thư mục xuất" placeholder="Thư mục xuất">
         <button type="button" id="browse" class="pdf-pill pdf-pill-btn">Chọn</button>
       </div>
     </div>
@@ -563,7 +908,679 @@
     <button type="button" id="pdf-export" class="primary offset-apply-btn" title="Dữ liệu chỉnh sửa luôn bị loại bỏ, nên chỉ mở PDF trong Illustrator để xem. Hãy giữ lại tệp .ai.">Xuất PDF</button>
   </section>
 
-  <div data-pane="explore" class="explore">
+  <div class="subtabs offset-joins-toggle" data-group="typelab" data-pane="typelab" role="tablist" aria-label="Mục trong tab Type Lab">
+    <button type="button" class="lnl-join-btn" data-sub="typelab" data-show="#line-lab" role="tab" title="Hiệu ứng chữ / logo: Magic Line, Chấm, Sticker…">Type Lab</button>
+    <button type="button" class="lnl-join-btn" data-sub="superellipse" data-show="#se-card" role="tab" title="Super Icon · đổi hình đang chọn thành siêu elip (n-value), tạo icon cỡ chuẩn Apple">Super Icon</button>
+  </div>
+
+  <section data-pane="typelab" class="offset-lab-card line-lab-card" id="line-lab" data-card="type-lab">
+
+    <div class="lnl-head">
+      <div class="offset-header">Type Lab</div>
+      <div class="offset-joins-toggle lnl-seg lnl-src" id="lnl-src" role="radiogroup" aria-label="Nguồn">
+        <button type="button" class="lnl-join-btn on" data-v="sel" role="radio" aria-checked="true" title="Hình nguồn: mẫu có sẵn hoặc logo PNG / SVG đã tải lên">Vùng chọn</button>
+        <button type="button" class="lnl-join-btn" data-v="type" role="radio" aria-checked="false" title="Gõ chữ bằng font cài trong máy">Gõ chữ</button>
+      </div>
+      <button type="button" id="lnl-upload-btn" class="lnl-icon-btn" title="Tải logo PNG / SVG làm nguồn" aria-label="Tải logo">
+        <svg aria-hidden="true" class="lu" viewBox="0 0 24 24" stroke="currentColor" data-lucide="upload"><path d="M12 3v12" /> <path d="m17 8-5-5-5 5" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /></svg>
+      </button>
+      <input type="file" id="lnl-file" accept="image/png,image/jpeg,image/svg+xml" hidden>
+    </div>
+    <p class="lnl-src-note" id="lnl-src-note" data-srcs="sel" hidden></p>
+
+    <div class="lnl-type" data-srcs="type">
+      <div class="lnl-text-row">
+        <input type="text" id="lnl-text" class="lnl-text-input" placeholder="Nhập chữ…" spellcheck="false">
+        <button type="button" id="lnl-sync" class="lnl-sync" aria-pressed="false" title="Theo Illustrator: tự lấy font và chữ của text frame đang chọn (chỉ đọc ký tự đầu + 120 ký tự, không gây lag)">
+          <svg aria-hidden="true" class="lu" viewBox="0 0 24 24" stroke="currentColor" data-lucide="link"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13" /> <path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11" /> <path d="m9 15 6-6" /></svg>
+        </button>
+      </div>
+      <div class="lnl-font-wrap">
+        <button type="button" id="lnl-font-btn" class="lnl-font-btn" aria-haspopup="listbox" aria-expanded="false">
+          <span id="lnl-font-name">Segoe UI</span>
+          <span class="lnl-font-style" id="lnl-font-style">Bold</span>
+          <svg aria-hidden="true" class="lu" viewBox="0 0 24 24" stroke="currentColor" data-lucide="chevron-down"><path d="m6 9 6 6 6-6" /></svg>
+        </button>
+        <div class="lnl-font-pop" id="lnl-font-pop" hidden>
+          <input type="text" id="lnl-font-search" class="lnl-text-input lnl-font-search" placeholder="Tìm font…" spellcheck="false">
+          <div class="lnl-font-list" id="lnl-font-list" role="listbox" tabindex="-1"><div class="lnl-font-spacer" id="lnl-font-spacer"></div></div>
+          <div class="lnl-font-foot">
+            <span id="lnl-font-count">12 font</span>
+            <button type="button" class="lnl-pill" id="lnl-font-load" title="Đọc danh sách font cài trong máy (1 lần, có lưu cache)">Đọc font máy</button>
+          </div>
+        </div>
+      </div>
+      <p class="lnl-src-note" id="lnl-type-note">Ảnh xem trước dùng tối đa 60 ký tự</p>
+    </div>
+
+    <div class="lnl-preview" id="lnl-drop" title="Kéo thả logo vào đây">
+      <canvas id="lnl-canvas" aria-label="Bản xem trước"></canvas>
+      <span class="lnl-drop-hint">Thả logo vào đây</span>
+
+      <div class="lnl-samples lnl-float lnl-float-bl" data-srcs="sel" id="lnl-samples" role="radiogroup" aria-label="Logo mẫu">
+        <button type="button" class="lnl-sample on" data-src="assets/ky-logo.svg" data-name="Kỳ" role="radio" aria-checked="true" title="Mẫu: logo chữ Kỳ (vector)"><img src="assets/ky-logo.svg" alt="Kỳ"></button>
+        <button type="button" class="lnl-sample" data-src="assets/logo.svg" data-name="SCCTLM" role="radio" aria-checked="false" title="Mẫu: logo SCCTLM"><img src="assets/logo.svg" alt="SCCTLM"></button>
+      </div>
+      <span class="lnl-float lnl-float-br lnl-stat" data-modes="pearl" id="lnl-pearl-stat"></span>
+
+      <div class="lnl-float lnl-float-tr lnl-angle" id="lnl-angle" data-modes="lines dots duo glyph contour maze pearl sticker">
+
+        <div class="lnl-knob" id="lnl-knob" role="slider" tabindex="0" aria-label="Hướng và mức chuyển dày" aria-valuetext="Đồng nhất"
+             title="Kéo nút lệch khỏi tâm: hướng = phía đậm, càng xa càng chênh (Shift: góc từng 1°) · thả gần tâm hoặc nhấp đúp = chính diện, đồng nhất · lăn chuột: mức chênh">
+          <svg viewBox="0 0 56 56" aria-hidden="true">
+            <defs>
+              <radialGradient id="lnl-puck-g" cx="40%" cy="32%" r="75%">
+                <stop offset="0" stop-color="#8a909c"/><stop offset=".55" stop-color="#4a505b"/><stop offset="1" stop-color="#2b2f37"/>
+              </radialGradient>
+            </defs>
+            <circle class="lnl-joy-bg" cx="28" cy="28" r="26.5"/>
+            <circle class="lnl-joy-ring" cx="28" cy="28" r="26.5"/>
+            <g class="lnl-joy-ticks" id="lnl-joy-ticks"></g>
+            <path class="lnl-joy-arrow" d="M28 8.5l3 4h-6zM47.5 28l-4 3v-6zM28 47.5l-3-4h6zM8.5 28l4-3v6z"/>
+            <g id="lnl-joy-puck">
+              <circle class="lnl-joy-glow" cx="28" cy="29.5" r="10.5"/>
+              <circle class="lnl-joy-side" cx="28" cy="30" r="8.5"/>
+              <circle class="lnl-joy-top" cx="28" cy="27.5" r="8.5"/>
+            </g>
+          </svg>
+        </div>
+        <div class="lnl-angle-box" id="lnl-angle-box" title="Góc (phía đậm) · mức chuyển dày. Gõ góc để chỉnh chính xác">
+          <span id="lnl-angle-flat">Đồng nhất</span>
+          <span id="lnl-angle-tilt" hidden><input type="number" id="lnl-angle-val" class="lnl-angle-input" min="0" max="359" step="1" value="0" aria-label="Góc (độ)">° · <b id="lnl-angle-pct">0</b>%</span>
+        </div>
+
+        <div id="lnl-dir" hidden><button type="button" data-v="h"></button><button type="button" data-v="v"></button></div>
+      </div>
+    </div>
+
+    <div class="lnl-modes" id="lnl-mode" role="radiogroup" aria-label="Hiệu ứng">
+      <button type="button" class="lnl-mode-btn on" data-v="lines" role="radio" aria-checked="true" title="Magic Line: nét trong logo được nâng lệch"><svg class="lnl-mode-ic lu" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="waves"><path d="M2 12q2.5 2 5 0t5 0 5 0 5 0" /> <path d="M2 19q2.5 2 5 0t5 0 5 0 5 0" /> <path d="M2 5q2.5 2 5 0t5 0 5 0 5 0" /></svg><span>Magic Line</span></button>
+      <button type="button" class="lnl-mode-btn" data-v="dots" role="radio" aria-checked="false" title="Chấm: lưới chấm / ký hiệu, chấm trong logo nâng lệch"><svg class="lnl-mode-ic lu" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="grip"><circle cx="12" cy="5" r="1" /> <circle cx="19" cy="5" r="1" /> <circle cx="5" cy="5" r="1" /> <circle cx="12" cy="12" r="1" /> <circle cx="19" cy="12" r="1" /> <circle cx="5" cy="12" r="1" /> <circle cx="12" cy="19" r="1" /> <circle cx="19" cy="19" r="1" /> <circle cx="5" cy="19" r="1" /></svg><span>Chấm</span></button>
+      <button type="button" class="lnl-mode-btn" data-v="duo" role="radio" aria-checked="false" title="Line Mix: chuyển tiếp âm bản / dương bản, nét trong và ngoài logo to nhỏ ngược nhau"><svg class="lnl-mode-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h8M5 6.3h9M2 9.7h7M6 13h8"/></svg><span>Line Mix</span></button>
+      <button type="button" class="lnl-mode-btn" data-v="glyph" role="radio" aria-checked="false" title="Emoji fx: lưới ký hiệu / emoji / icon riêng theo hình logo"><svg class="lnl-mode-ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="4.25" cy="4.25" r="2.25"/><path d="M11.75 2v4.5M9.5 4.25h4.5M4.25 9.5l2.4 4.25h-4.8zM9.5 9.5h4.5v4.5h-4.5z"/></svg><span>Emoji fx</span></button>
+      <button type="button" class="lnl-mode-btn" data-v="contour" role="radio" aria-checked="false" title="Viền: các vòng chạy song song quanh logo"><svg class="lnl-mode-ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.75" y="1.75" width="12.5" height="12.5" rx="3.5"/><rect x="5" y="5" width="6" height="6" rx="1.5"/></svg><span>Viền</span></button>
+      <button type="button" class="lnl-mode-btn" data-v="maze" role="radio" aria-checked="false" title="Mê cung: ô Truchet xoay ngẫu nhiên"><svg class="lnl-mode-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2h9v12H2V5M5 5v6h6V5H8v3"/></svg><span>Mê cung</span></button>
+      <button type="button" class="lnl-mode-btn" data-v="slice" role="radio" aria-checked="false" title="Cắt lưới: cắt chữ theo lưới, mỗi ô lệch / co / xoay"><svg class="lnl-mode-ic lu" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="grid-3x3"><rect width="18" height="18" x="3" y="3" rx="2" /> <path d="M3 9h18" /> <path d="M3 15h18" /> <path d="M9 3v18" /> <path d="M15 3v18" /></svg><span>Cắt lưới</span></button>
+      <button type="button" class="lnl-mode-btn" data-v="pearl" role="radio" aria-checked="false" title="Ngọc trai: hạt lấp kín nét, to ở giữa nhỏ ra mép"><svg class="lnl-mode-ic" viewBox="0 0 16 16" aria-hidden="true"><g class="f"><circle cx="5" cy="5" r="2.6"/><circle cx="11.2" cy="4" r="1.6"/><circle cx="10.5" cy="10.5" r="2.9"/><circle cx="4" cy="11.6" r="1.4"/><circle cx="14" cy="13.4" r=".9"/></g></svg><span>Ngọc trai</span></button>
+      <button type="button" class="lnl-mode-btn" data-v="mosaic" role="radio" aria-checked="false" title="Gạch lát: hàng gạch chạy theo dáng chữ, giữ nguyên nét gốc"><svg class="lnl-mode-ic" viewBox="0 0 16 16" aria-hidden="true"><g class="f"><rect x="1.5" y="1.5" width="5.5" height="3.8" rx=".5"/><rect x="8" y="1.5" width="6.5" height="3.8" rx=".5" opacity=".55"/><rect x="1.5" y="6.1" width="3.2" height="3.8" rx=".5" opacity=".55"/><rect x="5.6" y="6.1" width="5.6" height="3.8" rx=".5"/><rect x="12" y="6.1" width="2.5" height="3.8" rx=".5" opacity=".55"/><rect x="1.5" y="10.7" width="6.5" height="3.8" rx=".5" opacity=".55"/><rect x="9" y="10.7" width="5.5" height="3.8" rx=".5"/></g></svg><span>Gạch lát</span></button>
+      <button type="button" class="lnl-mode-btn lnl-mode-wide" data-v="sticker" role="radio" aria-checked="false" title="Sticker: viền trắng die-cut, hologram, bóc góc, xuất vector"><svg class="lnl-mode-ic lu" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="sticker"><path d="M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z" /> <path d="M15 3v5a1 1 0 0 0 1 1h5" /> <path d="M8 13h.01" /> <path d="M16 13h.01" /> <path d="M10 16s.8 1 2 1c1.3 0 2-1 2-1" /></svg><span>Sticker</span></button>
+    </div>
+
+    <div class="offset-slider-row" data-modes="lines dots" title="Độ dày (Magic Line: độ dày của đường đậm nhất)">
+      <span class="offset-label lnl-label" id="lnl-weight-label">Độ dày</span>
+      <input type="range" class="offset-slider" data-key="weight" min="1" max="60" step="1" value="12">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="weight" value="12"><span class="offset-unit">pt</span></div>
+    </div>
+    <div class="offset-slider-row" data-modes="lines" title="Nét mảnh: độ dày của đường mảnh nhất; các đường ở giữa chuyển dần lên Nét đậm">
+      <span class="offset-label lnl-label">Nét mảnh</span>
+      <input type="range" class="offset-slider" data-key="wThin" min="0.5" max="40" step="0.5" value="4">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="wThin" value="4"><span class="offset-unit">pt</span></div>
+    </div>
+    <div class="offset-slider-row" data-modes="duo" title="Độ dày nhỏ nhất của nét">
+      <span class="offset-label lnl-label">Nét mảnh</span>
+      <input type="range" class="offset-slider" data-key="wMin" min="0.5" max="30" step="0.5" value="1">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="wMin" value="1"><span class="offset-unit">pt</span></div>
+    </div>
+    <div class="offset-slider-row" data-modes="duo" title="Độ dày lớn nhất của nét">
+      <span class="offset-label lnl-label">Nét đậm</span>
+      <input type="range" class="offset-slider" data-key="wMax" min="1" max="60" step="0.5" value="13">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="wMax" value="13"><span class="offset-unit">pt</span></div>
+    </div>
+
+    <div class="offset-joins-toggle lnl-seg lnl-seg-full" id="lnl-gstyle" data-modes="glyph" role="radiogroup" aria-label="Kiểu tô ký hiệu">
+      <button type="button" class="lnl-join-btn on" data-v="flat" role="radio" aria-checked="true" title="Mặt phẳng đều: ký hiệu ngẫu nhiên, cùng độ sáng">Phẳng</button>
+      <button type="button" class="lnl-join-btn" data-v="deep" role="radio" aria-checked="false" title="Logo chìm: ký hiệu đậm dần vào lõi, lõi sáng trắng">Chìm</button>
+      <button type="button" class="lnl-join-btn" data-v="duo" role="radio" aria-checked="false" title="Ký hiệu trong và ngoài logo to nhỏ ngược nhau theo chiều ngang">Line Mix</button>
+    </div>
+
+    <div class="lnl-glyphs" data-modes="glyph dots" role="group" aria-label="Bộ ký hiệu">
+      <button type="button" class="lnl-glyph on" data-g="dot" aria-pressed="true" title="Chấm"><svg class="lu" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="dot"><circle cx="12" cy="12" r="1" /></svg></button>
+      <button type="button" class="lnl-glyph on" data-g="bar" aria-pressed="true" title="Gạch"><svg viewBox="0 0 24 24"><path d="M12 6v12"/></svg></button>
+      <button type="button" class="lnl-glyph on" data-g="plus" aria-pressed="true" title="Dấu cộng"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>
+      <button type="button" class="lnl-glyph" data-g="ring" aria-pressed="false" title="Vòng tròn"><svg class="lu" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="circle"><circle cx="12" cy="12" r="10" /></svg></button>
+      <button type="button" class="lnl-glyph on" data-g="square" aria-pressed="true" title="Ô vuông"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
+      <button type="button" class="lnl-mini-btn" data-shuffle title="Xáo lại phần ngẫu nhiên" aria-label="Xáo">
+        <svg aria-hidden="true" class="lu" viewBox="0 0 24 24" stroke="currentColor" data-lucide="shuffle"><path d="m18 14 4 4-4 4" /> <path d="m18 2 4 4-4 4" /> <path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22" /> <path d="M2 6h1.972a4 4 0 0 1 3.6 2.2" /> <path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45" /></svg>
+      </button>
+    </div>
+
+    <div class="lnl-icon-row" data-modes="glyph dots" id="lnl-icon-row" title="Icon riêng: bấm ô + hoặc kéo thả PNG / SVG của bạn; hoặc chọn một emoji gợi ý">
+      <button type="button" class="lnl-icon-well" id="lnl-icon-well" aria-label="Chọn icon riêng">
+        <svg class="lnl-icon-plus lu" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="plus"><path d="M5 12h14" /> <path d="M12 5v14" /></svg>
+        <img id="lnl-icon-thumb" alt="" hidden>
+      </button>
+      <div class="lnl-emojis" id="lnl-emojis" role="group" aria-label="Emoji gợi ý"></div>
+      <button type="button" class="lnl-icon-remove" id="lnl-icon-remove" title="Bỏ icon" aria-label="Bỏ icon" hidden>&times;</button>
+      <span id="lnl-icon-sub" hidden></span>
+      <button type="button" id="lnl-icon-pick" hidden></button>
+      <input type="file" id="lnl-icon-file" accept="image/png,image/svg+xml" hidden>
+    </div>
+    <div class="offset-slider-row lnl-icon-freq" data-modes="glyph dots" id="lnl-icon-freq" title="Tỉ lệ ô dùng icon riêng (ưu tiên lõi logo)" hidden>
+      <span class="offset-label lnl-label">Tần suất</span>
+      <input type="range" class="offset-slider" data-key="iconFreq" min="0" max="100" step="1" value="30">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="iconFreq" value="30"><span class="offset-unit">%</span></div>
+    </div>
+
+    <div class="offset-slider-row" data-modes="lines dots duo glyph maze" title="Lines: số đường / số ô mỗi hàng">
+      <span class="offset-label lnl-label" id="lnl-lines-label">Số đường</span>
+      <input type="range" class="offset-slider" data-key="lines" min="4" max="120" step="1" value="30">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="lines" value="30"><span class="offset-unit lnl-unit-empty">pt</span></div>
+    </div>
+    <div class="offset-slider-row" data-modes="glyph" data-adv title="Cỡ ký hiệu so với ô">
+      <span class="offset-label lnl-label">Cỡ</span>
+      <input type="range" class="offset-slider" data-key="gSize" min="30" max="100" step="1" value="72">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="gSize" value="72"><span class="offset-unit">%</span></div>
+    </div>
+    <div class="offset-slider-row" data-modes="glyph" data-gstyles="deep" title="Mức trộn ký hiệu ngẫu nhiên">
+      <span class="offset-label lnl-label">Ngẫu nhiên</span>
+      <input type="range" class="offset-slider" data-key="rand" min="0" max="100" step="1" value="25">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="rand" value="25"><span class="offset-unit">%</span></div>
+    </div>
+    <div class="offset-slider-row" data-modes="contour" title="Khoảng cách giữa các vòng">
+      <span class="offset-label lnl-label">Khoảng cách</span>
+      <input type="range" class="offset-slider" data-key="cSpace" min="6" max="80" step="1" value="22">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="cSpace" value="22"><span class="offset-unit">pt</span></div>
+    </div>
+    <div class="offset-slider-row" data-modes="contour" title="Số vòng lan ra ngoài logo">
+      <span class="offset-label lnl-label">Vòng ngoài</span>
+      <input type="range" class="offset-slider" data-key="cOut" min="0" max="20" step="1" value="6">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="cOut" value="6"><span class="offset-unit lnl-unit-empty">pt</span></div>
+    </div>
+    <div class="offset-slider-row" data-modes="contour maze" title="Độ dày nét">
+      <span class="offset-label lnl-label">Độ dày</span>
+      <input type="range" class="offset-slider" data-key="thin" min="0.5" max="20" step="0.5" value="4">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="thin" value="4"><span class="offset-unit">pt</span></div>
+    </div>
+    <div class="lnl-toggles" data-modes="maze">
+      <div class="offset-joins-toggle lnl-seg" id="lnl-maze" role="radiogroup" aria-label="Kiểu ô" data-modes="maze">
+        <button type="button" class="lnl-join-btn on" data-v="arc" role="radio" aria-checked="true" title="Hai cung tròn mỗi ô">Cung</button>
+        <button type="button" class="lnl-join-btn" data-v="diag" role="radio" aria-checked="false" title="Một đường chéo mỗi ô">Chéo</button>
+      </div>
+      <button type="button" id="lnl-shuffle" class="lnl-pill lnl-shuffle" title="Xáo lại phần ngẫu nhiên">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/></svg>
+        Xáo
+      </button>
+    </div>
+    <div class="offset-slider-row" data-modes="duo" title="Khoảng ngắt nét ở mép logo">
+      <span class="offset-label lnl-label">Khe hở</span>
+      <input type="range" class="offset-slider" data-key="gap" min="0" max="40" step="1" value="8">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="gap" value="8"><span class="offset-unit">pt</span></div>
+    </div>
+    <div class="offset-slider-row" data-modes="lines dots" data-adv title="Lift: độ nâng phần nét nằm trong logo (âm = lên/trái)">
+      <span class="offset-label lnl-label">Độ nâng</span>
+      <input type="range" class="offset-slider" data-key="lift" min="-60" max="60" step="1" value="-14">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="lift" value="-14"><span class="offset-unit">pt</span></div>
+    </div>
+    <div class="offset-slider-row" data-modes="lines dots" data-adv title="Smoothness: độ thoải của đoạn chuyển">
+      <span class="offset-label lnl-label">Bo góc</span>
+      <input type="range" class="offset-slider" data-key="smooth" min="0" max="20" step="1" value="3">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="smooth" value="3"><span class="offset-unit lnl-unit-empty">pt</span></div>
+    </div>
+
+    <div class="offset-slider-row" data-modes="lines dots duo glyph contour maze pearl sticker" title="Chuyển dày (đồng bộ với độ lệch của cần điều khiển, 0 = chính diện): phía mảnh nhỏ đi bao nhiêu % so với phía đậm, theo hướng của núm góc (0% = đều nhau)">
+      <span class="offset-label lnl-label" id="lnl-grad-label">Chuyển dày</span>
+      <input type="range" class="offset-slider" data-key="gradW" min="0" max="95" step="1" value="0">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="gradW" value="0"><span class="offset-unit">%</span></div>
+    </div>
+
+    <div class="offset-slider-row" data-modes="slice" title="Số ô mỗi hàng của lưới cắt">
+      <span class="offset-label lnl-label">Số ô</span>
+      <input type="range" class="offset-slider" data-key="sCells" min="2" max="30" step="1" value="8">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="sCells" value="8"><span class="offset-unit lnl-unit-empty">pt</span></div>
+    </div>
+    <div class="offset-slider-row" data-modes="slice" title="Grid Shift X: mỗi ô phóng / thu nội dung theo chiều ngang quanh tâm ô">
+      <span class="offset-label lnl-label">Lệch X</span>
+      <input type="range" class="offset-slider" data-key="sShiftX" min="-80" max="150" step="1" value="45">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="sShiftX" value="45"><span class="offset-unit">%</span></div>
+    </div>
+    <div class="offset-slider-row" data-modes="slice" title="Grid Shift Y: như Lệch X, theo chiều dọc">
+      <span class="offset-label lnl-label">Lệch Y</span>
+      <input type="range" class="offset-slider" data-key="sShiftY" min="-80" max="150" step="1" value="15">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="sShiftY" value="15"><span class="offset-unit">%</span></div>
+    </div>
+    <div class="offset-slider-row" data-modes="slice" data-adv title="Squeeze: ô càng xa tâm càng bị bóp / giãn ngang">
+      <span class="offset-label lnl-label">Co giãn</span>
+      <input type="range" class="offset-slider" data-key="sSqueeze" min="-100" max="100" step="1" value="0">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="sSqueeze" value="0"><span class="offset-unit">%</span></div>
+    </div>
+    <div class="offset-slider-row" data-modes="slice" data-adv title="Rotation: xoay nội dung mỗi ô, xa tâm xoay nhiều hơn">
+      <span class="offset-label lnl-label">Xoay</span>
+      <input type="range" class="offset-slider" data-key="sRot" min="-45" max="45" step="1" value="0">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="sRot" value="0"><span class="offset-unit">°</span></div>
+    </div>
+    <div class="offset-slider-row" data-modes="slice" data-adv title="Random Motion: xê dịch ngẫu nhiên từng ô">
+      <span class="offset-label lnl-label">Ngẫu nhiên</span>
+      <input type="range" class="offset-slider" data-key="sRand" min="0" max="100" step="1" value="0">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="sRand" value="0"><span class="offset-unit">%</span></div><button type="button" class="lnl-mini-btn" data-shuffle title="Xáo lại phần ngẫu nhiên" aria-label="Xáo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/></svg></button>
+    </div>
+    <div class="offset-slider-row" data-modes="slice" title="Khe trắng giữa các ô">
+      <span class="offset-label lnl-label">Khe</span>
+      <input type="range" class="offset-slider" data-key="sGap" min="0" max="12" step="0.5" value="2">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="sGap" value="2"><span class="offset-unit">pt</span></div>
+    </div>
+
+    <div class="lnl-toggles" data-modes="pearl">
+      <div class="offset-joins-toggle lnl-seg" id="lnl-pkind" role="radiogroup" aria-label="Kiểu hạt">
+        <button type="button" class="lnl-join-btn on" data-v="vector" role="radio" aria-checked="true" title="Ngọc vector: hình tròn tô gradient như ngọc trai, in sắc nét ở mọi cỡ">Ngọc</button>
+        <button type="button" class="lnl-join-btn" data-v="image" role="radio" aria-checked="false" title="Hạt riêng: dùng file hạt của bạn (mặc định Ngọc Trai.svg)">Riêng</button>
+        <button type="button" class="lnl-join-btn" data-v="flat" role="radio" aria-checked="false" title="Hình tròn một màu">Tròn</button>
+      </div>
+      <div class="offset-joins-toggle lnl-seg" id="lnl-playout" role="radiogroup" aria-label="Cách xếp hạt">
+        <button type="button" class="lnl-join-btn on" data-v="fill" role="radio" aria-checked="true" title="Lấp đầy: hạt to ở giữa, hạt nhỏ dần ra mép">Lấp</button>
+        <button type="button" class="lnl-join-btn" data-v="chain" role="radio" aria-checked="false" title="Một chuỗi hạt chạy giữa nét, to nhỏ theo độ dày nét">Chuỗi</button>
+      </div>
+    </div>
+
+    <div class="lnl-icon-row has-icon" data-modes="pearl" data-pkinds="image" id="lnl-bead-row" title="Kéo thả hoặc chọn file hạt (SVG / PNG)">
+      <button type="button" class="lnl-icon-well" id="lnl-bead-well" aria-label="Chọn file hạt">
+        <img id="lnl-bead-thumb" src="assets/pearl.svg" alt="">
+      </button>
+      <div class="lnl-icon-text">
+        <span class="lnl-icon-title">Hạt riêng</span>
+        <span class="lnl-icon-sub" id="lnl-bead-sub">Ngọc Trai.svg (mặc định)</span>
+      </div>
+      <button type="button" class="lnl-pill" id="lnl-bead-pick">Đổi</button>
+      <input type="file" id="lnl-bead-file" accept="image/svg+xml,image/png" hidden>
+    </div>
+    <div class="offset-slider-row" data-modes="pearl" title="Hạt to bằng bao nhiêu % độ dày nét (100% = vừa khít nét)">
+      <span class="offset-label lnl-label">Độ dày hạt</span>
+      <input type="range" class="offset-slider" data-key="pScale" min="40" max="140" step="1" value="100">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="pScale" value="100"><span class="offset-unit">%</span></div>
+    </div>
+    <div class="offset-slider-row" data-modes="pearl" title="Khoảng hở giữa hai hạt (âm = chồng nhẹ lên nhau)">
+      <span class="offset-label lnl-label">Cách nhau</span>
+      <input type="range" class="offset-slider" data-key="pGap" min="-4" max="20" step="0.5" value="0.5">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="pGap" value="0.5"><span class="offset-unit">pt</span></div>
+    </div>
+    <div class="offset-slider-row" data-modes="pearl" title="Đường kính hạt lớn nhất: nét dày hơn sẽ chia thành nhiều hạt">
+      <span class="offset-label lnl-label">Hạt lớn nhất</span>
+      <input type="range" class="offset-slider" data-key="pMax" min="4" max="120" step="1" value="36">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="pMax" value="36"><span class="offset-unit">pt</span></div>
+    </div>
+    <div class="offset-slider-row" data-modes="pearl" title="Đường kính hạt nhỏ nhất: càng nhỏ, hạt càng lan sát mép và nét mảnh">
+      <span class="offset-label lnl-label">Hạt nhỏ nhất</span>
+      <input type="range" class="offset-slider" data-key="pMin" min="1" max="30" step="0.5" value="6">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="pMin" value="6"><span class="offset-unit">pt</span></div>
+    </div>
+    <div class="offset-slider-row" data-modes="pearl" data-adv title="Hạt to nhỏ không đều">
+      <span class="offset-label lnl-label">Biến thiên</span>
+      <input type="range" class="offset-slider" data-key="pVar" min="0" max="60" step="1" value="8">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="pVar" value="8"><span class="offset-unit">%</span></div>
+    </div>
+    <div class="offset-slider-row" data-modes="pearl" data-adv title="Hạt nhỏ rơi lác đác quanh chữ">
+      <span class="offset-label lnl-label">Hạt rơi</span>
+      <input type="range" class="offset-slider" data-key="pScatter" min="0" max="80" step="1" value="10">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="pScatter" value="10"><span class="offset-unit lnl-unit-empty">pt</span></div>
+    </div>
+    <div class="offset-options-row" data-modes="pearl" data-adv>
+      <label class="offset-opt-label" title="Bóng đổ nhẹ dưới mỗi hạt"><input type="checkbox" data-key="pShadow" checked> Bóng đổ</label>
+      <label class="offset-opt-label" title="Hiện mờ chữ gốc phía sau để so"><input type="checkbox" data-key="pGhost"> Chữ gốc</label>
+    </div>
+
+    <div class="offset-slider-row" data-modes="mosaic" title="Tile Pitch: cỡ viên gạch">
+      <span class="offset-label lnl-label">Cỡ gạch</span>
+      <input type="range" class="offset-slider" data-key="tPitch" min="8" max="60" step="1" value="22">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="tPitch" value="22"><span class="offset-unit">pt</span></div>
+    </div>
+    <div class="offset-slider-row" data-modes="mosaic" title="Grout Gap: độ rộng mạch vữa giữa các viên">
+      <span class="offset-label lnl-label">Mạch</span>
+      <input type="range" class="offset-slider" data-key="tGrout" min="0" max="40" step="1" value="12">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="tGrout" value="12"><span class="offset-unit">%</span></div>
+    </div>
+    <div class="offset-slider-row" data-modes="mosaic" data-adv title="Corner Radius: bo góc viên gạch">
+      <span class="offset-label lnl-label">Bo góc</span>
+      <input type="range" class="offset-slider" data-key="tRad" min="0" max="50" step="1" value="14">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="tRad" value="14"><span class="offset-unit">%</span></div>
+    </div>
+    <div class="offset-slider-row" data-modes="mosaic" data-adv title="Shade Variation: mỗi viên đậm nhạt khác nhau một chút">
+      <span class="offset-label lnl-label">Biến sắc</span>
+      <input type="range" class="offset-slider" data-key="tShade" min="0" max="40" step="1" value="10">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="tShade" value="10"><span class="offset-unit">%</span></div>
+    </div>
+    <div class="offset-slider-row" data-modes="mosaic" data-adv title="Góc gãy từ bao nhiêu độ trở lên thì hàng gạch gãy theo góc, giữ nhọn (nhỏ = giữ nhiều góc hơn)">
+      <span class="offset-label lnl-label">Góc sắc</span>
+      <input type="range" class="offset-slider" data-key="tCorner" min="15" max="120" step="1" value="35">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="tCorner" value="35"><span class="offset-unit">°</span></div>
+    </div>
+    <div class="offset-slider-row" data-modes="mosaic" title="Ngẫu nhiên: xê dịch vết cắt và xoay nhẹ từng viên như gạch lát tay (bấm Xáo để đổi)">
+      <span class="offset-label lnl-label">Lệch gạch</span>
+      <input type="range" class="offset-slider" data-key="tJitter" min="0" max="100" step="1" value="20">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="tJitter" value="20"><span class="offset-unit">%</span></div>
+    </div>
+    <div class="offset-slider-row" data-modes="mosaic" data-adv title="Số vòng gạch nền ôm theo dáng chữ trước khi về lưới vuông">
+      <span class="offset-label lnl-label">Vòng ngoài</span>
+      <input type="range" class="offset-slider" data-key="tRings" min="0" max="8" step="1" value="0">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="tRings" value="0"><span class="offset-unit lnl-unit-empty">pt</span></div>
+    </div>
+    <div class="lnl-tile-colors" data-modes="mosaic" aria-label="Màu gạch">
+      <label class="lnl-tc" title="Gạch chữ / logo"><input type="color" data-tc="ink" value="#e8e0cf"><span>Chữ</span></label>
+      <label class="lnl-tc" title="Hàng gạch viền quanh chữ"><input type="color" data-tc="edge" value="#b5452f"><span>Viền</span></label>
+      <label class="lnl-tc" title="Gạch nền"><input type="color" data-tc="field" value="#3a3f4b"><span>Nền</span></label>
+      <label class="lnl-tc" title="Mạch vữa"><input type="color" data-tc="grout" value="#1d2027"><span>Mạch</span></label><button type="button" class="lnl-mini-btn" data-shuffle title="Xáo lại phần ngẫu nhiên" aria-label="Xáo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/></svg></button>
+    </div>
+    <div class="lnl-presets" data-modes="mosaic" id="lnl-presets" aria-label="Bộ màu gạch"></div>
+    <div class="offset-options-row" data-modes="mosaic">
+      <label class="offset-opt-label" title="Cắt gạch theo đúng đường viền vector gốc: giữ nguyên đầu nhọn, serif, cạnh thẳng"><input type="checkbox" data-key="tKeep" checked> Giữ nét gốc</label>
+      <label class="offset-opt-label" title="Một hàng gạch màu Viền ôm quanh chữ"><input type="checkbox" data-key="tEdge" checked> Viền chữ</label>
+      <label class="offset-opt-label" title="Khung caro hai hàng quanh nền"><input type="checkbox" data-key="tFrame"> Khung caro</label>
+    </div>
+
+    <div class="offset-slider-row" data-modes="sticker" title="Độ rộng viền trắng die-cut quanh logo">
+      <span class="offset-label lnl-label">Viền trắng</span>
+      <input type="range" class="offset-slider" data-key="skBorder" min="4" max="60" step="1" value="24">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="skBorder" value="24"><span class="offset-unit">pt</span></div>
+    </div>
+    <div class="offset-slider-row" data-modes="sticker" title="Bán kính mép cuộn khi bóc (0 = gập sắc)">
+      <span class="offset-label lnl-label">Độ cong</span>
+      <input type="range" class="offset-slider" data-key="skCurl" min="0" max="60" step="1" value="18">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="skCurl" value="18"><span class="offset-unit">pt</span></div>
+    </div>
+    <div class="offset-joins-toggle lnl-seg lnl-seg-full" id="lnl-skholo" data-modes="sticker" role="radiogroup" aria-label="Lớp hologram">
+      <button type="button" class="lnl-join-btn" data-v="off" role="radio" aria-checked="false" title="Không có hologram, sticker trắng">Tắt</button>
+      <button type="button" class="lnl-join-btn on" data-v="edge" role="radio" aria-checked="true" title="Hologram chạy theo viền">Viền</button>
+      <button type="button" class="lnl-join-btn" data-v="inner" role="radio" aria-checked="false" title="Hologram tô trong logo, viền trắng, nét viền mực quanh chữ">Trong logo</button>
+      <button type="button" class="lnl-join-btn" data-v="full" role="radio" aria-checked="false" title="Hologram phủ cả tấm, dưới logo">Cả tấm</button>
+    </div>
+    <div class="lnl-skstyle-row" data-modes="sticker" data-skholo>
+      <div class="offset-joins-toggle lnl-seg" id="lnl-skstyle" role="radiogroup" aria-label="Kiểu hologram">
+        <button type="button" class="lnl-join-btn on" data-v="pearl" role="radio" aria-checked="true" title="Ngọc trai lỏng: pastel hồng - oải hương - xanh băng, vân chất lỏng">Ngọc trai</button>
+        <button type="button" class="lnl-join-btn" data-v="oil" role="radio" aria-checked="false" title="Dầu loang: cầu vồng đậm, vệt lớn, có vùng tối">Dầu loang</button>
+        <button type="button" class="lnl-join-btn" data-v="streak" role="radio" aria-checked="false" title="Tia cầu vồng: dải màu chạy chéo trên nền bạc">Tia</button>
+        <button type="button" class="lnl-join-btn" data-v="prism" role="radio" aria-checked="false" title="Kim cương: pastel phủ lưới hạt hình thoi">Kim cương</button>
+      </div>
+      <button type="button" class="lnl-mini-btn" data-holo-shuffle title="Xáo vân hologram (giữ kiểu)" aria-label="Xáo vân hologram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/></svg></button>
+    </div>
+    <div class="offset-slider-row" data-modes="sticker" data-skholo title="Độ phủ và độ bão hoà màu của hologram">
+      <span class="offset-label lnl-label">Độ đậm</span>
+      <input type="range" class="offset-slider" data-key="skHoloInt" min="0" max="100" step="1" value="75">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="skHoloInt" value="75"><span class="offset-unit">%</span></div>
+    </div>
+    <div class="offset-slider-row" data-modes="sticker" data-skholo data-adv title="Hạt nhám nổi trên mặt hologram (0 = bóng mịn)">
+      <span class="offset-label lnl-label">Độ nhám</span>
+      <input type="range" class="offset-slider" data-key="skGrain" min="0" max="100" step="1" value="20">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="skGrain" value="20"><span class="offset-unit">%</span></div>
+    </div>
+    <div class="offset-slider-row" data-modes="sticker" data-skholo data-adv title="Đốm sáng lấp lánh kiểu kim tuyến">
+      <span class="offset-label lnl-label">Lấp lánh</span>
+      <input type="range" class="offset-slider" data-key="skSparkle" min="0" max="100" step="1" value="10">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="skSparkle" value="10"><span class="offset-unit">%</span></div>
+    </div>
+    <div class="offset-slider-row" data-modes="sticker" data-skholo data-adv title="Hướng dải màu / ánh sáng của hologram">
+      <span class="offset-label lnl-label">Góc holo</span>
+      <input type="range" class="offset-slider" data-key="skHoloAngle" min="0" max="180" step="1" value="30">
+      <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="skHoloAngle" value="30"><span class="offset-unit">°</span></div>
+    </div>
+    <div class="offset-options-row" data-modes="sticker">
+      <label class="offset-opt-label" title="Bóng đổ dưới sticker và dưới phần bóc"><input type="checkbox" data-key="skShadow" checked> Bóng đổ</label>
+      <label class="offset-opt-label" title="Mặt sau phần bóc màu bạc (tắt = giấy trắng)"><input type="checkbox" data-key="skSilver" checked> Mặt sau bạc</label>
+      <label class="offset-opt-label" data-modes="sticker" data-skholo title="Đổi chỗ holo và màu: Viền/Cả tấm → vùng đó tô màu, logo thành holo · Trong logo → logo tô màu, nền holo"><input type="checkbox" data-key="skHoloSwap"> Đảo</label>
+    </div>
+    <div class="offset-color-row" data-modes="lines dots duo glyph contour maze slice pearl sticker">
+      <div class="offset-color-picker">
+        <button type="button" id="lnl-color-btn" class="offset-color-btn" title="Màu nét nổi" aria-label="Chọn màu nét nổi">
+          <svg class="offset-palette-icon lu" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="palette"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z" /> <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /> <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /> <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /> <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /></svg>
+        </button>
+        <input type="color" id="lnl-color-native" class="offset-color-native" value="#1FC8FF" tabindex="-1" aria-hidden="true">
+      </div>
+      <div class="offset-hex-wrap">
+        <input type="text" id="lnl-hex" class="offset-hex-input" value="#1FC8FF" maxlength="7" spellcheck="false" title="Mã màu HEX">
+      </div>
+      <button type="button" id="lnl-eyedropper" class="offset-eyedropper-btn" title="Hút màu">
+        <svg class="offset-eyedropper-icon lu" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="pipette"><path d="m12 9-8.414 8.414A2 2 0 0 0 3 18.828v1.344a2 2 0 0 1-.586 1.414A2 2 0 0 1 3.828 21h1.344a2 2 0 0 0 1.414-.586L15 12" /> <path d="m18 9 .4.4a1 1 0 1 1-3 3l-3.8-3.8a1 1 0 1 1 3-3l.4.4 3.4-3.4a1 1 0 1 1 3 3z" /> <path d="m2 22 .414-.414" /></svg>
+      </button>
+    </div>
+
+    <div class="lnl-swatches-row" id="lnl-swatches" aria-label="Màu nhanh" data-modes="lines dots duo glyph contour maze slice pearl sticker">
+      <button type="button" class="lnl-swatch" data-color="#4295D1" style="background:#4295D1;" title="#4295D1"></button>
+      <button type="button" class="lnl-swatch" data-color="#5EC093" style="background:#5EC093;" title="#5EC093"></button>
+      <button type="button" class="lnl-swatch" data-color="#8EC642" style="background:#8EC642;" title="#8EC642"></button>
+      <button type="button" class="lnl-swatch" data-color="#F2EC20" style="background:#F2EC20;" title="#F2EC20"></button>
+      <button type="button" class="lnl-swatch" data-color="#FDB716" style="background:#FDB716;" title="#FDB716"></button>
+      <button type="button" class="lnl-swatch" data-color="#F15A41" style="background:#F15A41;" title="#F15A41"></button>
+      <button type="button" class="lnl-swatch" data-color="#9F58A3" style="background:#9F58A3;" title="#9F58A3"></button>
+      <button type="button" class="lnl-swatch" data-color="#7464AC" style="background:#7464AC;" title="#7464AC"></button>
+    </div>
+
+    <div class="offset-options-row" data-modes="lines dots duo glyph contour maze slice pearl mosaic">
+      <label class="offset-opt-label" title="Base Lines: nét nằm ngoài logo"><input type="checkbox" data-key="base" checked> Nét nền</label>
+      <label class="offset-opt-label" title="Highlight Lines: nét nằm trong logo"><input type="checkbox" data-key="highlight" checked> Nét nổi</label>
+      <label class="offset-opt-label" title="Invert: đổi vùng trong / ngoài logo"><input type="checkbox" data-key="invert"> Đảo</label>
+    </div>
+
+    <button type="button" id="lnl-expand" class="ll-expand" aria-expanded="false" aria-controls="lnl-more" title="Tuỳ chọn nâng cao">
+      <img src="assets/icons/logo-lab-chevron.svg" alt="" draggable="false">
+    </button>
+
+    <div class="lnl-more" id="lnl-more" hidden>
+      <div class="offset-slider-row" title="Sensitivity: ngưỡng sáng tối để nhận ra logo (dùng khi logo là ảnh)">
+        <span class="offset-label lnl-label">Độ nhạy</span>
+        <input type="range" class="offset-slider" data-key="sens" min="1" max="255" step="1" value="128">
+        <div class="offset-val-box"><input type="number" class="offset-val-input" data-key="sens" value="128"><span class="offset-unit lnl-unit-empty">pt</span></div>
+      </div>
+      <div class="offset-options-row" data-modes="dots">
+        <label class="offset-opt-label" title="Dynamic Weight: nét to dần theo vị trí"><input type="checkbox" data-key="dyn"> Độ dày động</label>
+        <label class="offset-opt-label" title="Inverse Weight: đảo chiều to / nhỏ"><input type="checkbox" data-key="dynInv"> Đảo độ dày</label>
+      </div>
+      <div class="offset-options-row">
+        <label class="offset-opt-label" data-modes="lines duo glyph" data-gstyles="duo" title="Đổi hướng chuyển tiếp: logo dương bản ở bên kia"><input type="checkbox" data-key="flip"> Đảo chiều</label>
+        <label class="offset-opt-label" title="Show Mask: hiện bóng logo phía sau"><input type="checkbox" data-key="mask"> Hiện mask</label>
+      </div>
+      <div class="offset-options-row" data-modes="glyph contour maze slice pearl">
+        <label class="offset-opt-label" title="Hiệu ứng phát sáng (trong Illustrator: Effect › Outer Glow)"><input type="checkbox" data-key="glow" checked> Phát sáng</label>
+        <label class="offset-opt-label" title="Chuyển màu từ trái sang phải, từ màu đã chọn sang màu lệch tông"><input type="checkbox" data-key="grad" checked> Chuyển màu</label>
+      </div>
+    </div>
+
+    <div class="lnl-apply-row">
+      <button type="button" id="lnl-apply" class="primary offset-apply-btn" title="Tải ảnh PNG từ khung xem trước">Tải PNG</button>
+      <button type="button" id="lnl-svg" class="offset-apply-btn lnl-svg-btn" data-modes="sticker" title="Tải sticker dạng vector SVG (mở được trong Illustrator)">Tải SVG</button>
+    </div>
+  </section>
+
+  <section data-pane="typelab" class="offset-lab-card se-card" id="se-card" data-card="super-icon">
+    <div class="lnl-head se-head">
+      <div class="offset-header" title="Super Icon · bo hình theo siêu elip (superellipse) |x|ⁿ + |y|ⁿ = 1, tạo icon cỡ chuẩn Apple. n = 3 là đường cong logo Xiaomi 2021 (Kenya Hara)">Super Icon</div>
+      <div class="offset-joins-toggle lnl-seg se-seg" id="se-mode" role="radiogroup" aria-label="Kiểu siêu elip">
+        <button type="button" class="lnl-join-btn se-seg-btn on" data-mode="whole" role="radio" aria-checked="true" title="Toàn khối: cả hình là một siêu elip vừa khít khung">Toàn khối</button>
+        <button type="button" class="lnl-join-btn se-seg-btn" data-mode="corner" role="radio" aria-checked="false" title="Góc siêu elip: giữ cạnh thẳng, chỉ bo các góc theo siêu elip">Góc</button>
+      </div>
+      <button type="button" class="lnl-icon-btn se-help-btn" id="se-help-btn" aria-expanded="false" aria-controls="se-help" title="Cách dùng">?</button>
+    </div>
+    <div class="se-help" id="se-help" hidden>
+      <p><b>|x|<sup>n</sup> + |y|<sup>n</sup> = 1.</b> n = 2 là elip, n càng lớn càng vuông (squircle), n = 1 là hình thoi, n &lt; 1 thành hình sao lõm.</p>
+      <p>Chọn một hoặc nhiều path (cả trong group) rồi chỉnh. Hình được sửa tại chỗ nên giữ nguyên màu, viền, hiệu ứng, layer.</p>
+      <p><b>Toàn khối</b>: cả hình là một siêu elip. <b>Góc</b>: hình chữ nhật có góc bo theo siêu elip, bán kính tính theo % cạnh ngắn.</p>
+      <p>Hình đã tạo sửa lại được: chọn lại là panel đọc ra n cũ. <b>Khôi phục</b> đưa về hình gốc, kể cả sau khi đã di chuyển hay co giãn.</p>
+      <p>Xem trực tiếp (chấm xanh): mỗi lần đổi thông số là một bước Ctrl+Z. Tắt đi nếu chỉ muốn áp dụng khi bấm nút / Enter. Lăn chuột trên khung xem trước để chỉnh n (Shift: từng 0,01).</p>
+    </div>
+
+    <div class="se-stage" id="se-stage" title="Lăn chuột: chỉnh n · Shift + lăn: từng 0,01">
+      <canvas id="se-canvas" aria-label="Bản xem trước siêu elip"></canvas>
+      <span class="se-stage-n">n <b id="se-stage-n">3.00</b></span>
+      <span class="se-stage-pts" id="se-stage-pts"></span>
+      <span class="se-stage-meta" id="se-stage-meta"></span>
+    </div>
+
+    <div class="se-presets" id="se-presets" role="group" aria-label="Giá trị n nhanh"></div>
+    <div class="se-icon-row" title="Tạo siêu elip mới theo cỡ icon chuẩn Apple, giữa artboard đang chọn (1 px = 1 pt). Dùng n và kiểu đang chọn">
+      <span class="offset-label lnl-label">Icon Apple</span>
+      <select id="se-icon-size" aria-label="Cỡ icon Apple">
+        <optgroup label="iOS / iPadOS">
+          <option value="1024" selected>1024 · App Store</option>
+          <option value="180">180 · iPhone @3x</option>
+          <option value="120">120 · iPhone @2x</option>
+          <option value="167">167 · iPad Pro</option>
+          <option value="152">152 · iPad</option>
+          <option value="87">87 · Settings</option>
+          <option value="80">80 · Spotlight</option>
+          <option value="60">60 · Notification</option>
+          <option value="1024,180,167,152,120,87,80,60,58,40">Bộ iOS · 10 cỡ</option>
+        </optgroup>
+        <optgroup label="macOS (thân icon trong khung)">
+          <option value="824">1024 · thân 824</option>
+          <option value="412">512 · thân 412</option>
+          <option value="206">256 · thân 206</option>
+          <option value="103">128 · thân 103</option>
+          <option value="824,412,206,103,52,26,13">Bộ macOS · 7 cỡ</option>
+        </optgroup>
+        <optgroup label="watchOS / visionOS">
+          <option value="1024">1024 · watchOS (n = 2)</option>
+          <option value="1024">1024 · visionOS</option>
+        </optgroup>
+      </select>
+      <button type="button" id="se-icon-make" class="offset-apply-btn lnl-svg-btn se-icon-make" title="Tạo siêu elip mới, không cần chọn hình">Tạo</button>
+    </div>
+    <div class="offset-slider-row se-row">
+      <label class="offset-label lnl-label" for="se-n-input">Giá trị n</label>
+      <input type="range" id="se-n-slider" class="offset-slider" min="0" max="1000" step="1" value="345" aria-label="Giá trị n">
+      <div class="offset-val-box se-val"><input type="text" id="se-n-input" class="se-val-input" inputmode="decimal" value="3" spellcheck="false" title="Gõ số (2,5) hoặc phân số (1/3), từ 0,2 đến 20"></div>
+    </div>
+    <div class="offset-slider-row se-row se-radius" id="se-radius-row" title="Bán kính góc, tính theo % cạnh ngắn (chỉ dùng cho kiểu Góc)">
+      <label class="offset-label lnl-label" for="se-r-input">Bán kính</label>
+      <input type="range" id="se-r-slider" class="offset-slider" min="0" max="50" step="1" value="50" aria-label="Bán kính góc">
+      <div class="offset-val-box se-val"><input type="number" id="se-r-input" class="offset-val-input" min="0" max="50" step="1" value="50"><span class="offset-unit">%</span></div>
+    </div>
+
+    <div class="se-opts">
+      <label class="offset-opt-label" title="Lần áp dụng đầu: để lại một bản sao hình gốc ngay bên dưới"><input type="checkbox" id="se-opt-keep"> Giữ gốc</label>
+      <label class="offset-opt-label" title="Giữ màu tô và viền của hình. Bỏ chọn: dùng tô/viền mặc định của tài liệu"><input type="checkbox" id="se-opt-inherit" checked> Giữ màu</label>
+      <label class="se-prec" title="Độ sát của đường Bezier với công thức: Thấp ít điểm neo, Cao sát nhất">Độ mịn
+        <select id="se-prec"><option value="low">Thấp</option><option value="std" selected>Chuẩn</option><option value="high">Cao</option></select>
+      </label>
+    </div>
+
+    <div class="lnl-apply-row se-actions">
+      <button type="button" id="se-restore" class="offset-apply-btn lnl-svg-btn se-restore" title="Đưa các hình đang chọn về hình gốc">Khôi phục</button>
+      <button type="button" id="se-apply" class="primary offset-apply-btn se-apply">Áp dụng <kbd>Enter</kbd></button>
+    </div>
+    <div class="se-foot">
+      <button type="button" id="se-live" class="se-live on" aria-pressed="true" title="Xem trực tiếp trên artboard: mỗi lần đổi thông số là một bước Ctrl+Z"><span class="se-live-dot"></span>Trực tiếp</button>
+      <span id="se-status" class="se-status" role="status" aria-live="polite"></span>
+    </div>
+  </section>
+
+  <section data-pane="pdf" class="rl-card" id="rl-card" data-card="relink">
+    <div class="rl-head">
+      <button type="button" class="offset-header rl-title" id="rl-toggle" aria-expanded="true" title="Relink · link lại ảnh mất link. Bấm để thu / mở"><svg class="rl-chev lu" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="chevron-down"><path d="m6 9 6 6 6-6" /></svg>Relink</button>
+      <div class="rl-summary" id="rl-summary"><b id="rl-count">–</b><span id="rl-count-label">ảnh mất link</span><span class="rl-doc" id="rl-doc"></span></div>
+      <div class="rl-head-tools">
+        <button type="button" class="rl-round" id="rl-rescan" title="Quét lại tài liệu và thư mục">
+          <svg aria-hidden="true" class="lu" viewBox="0 0 24 24" stroke="currentColor" data-lucide="rotate-cw"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" /> <path d="M21 3v5h-5" /></svg>
+        </button>
+        <button type="button" class="rl-round" id="rl-help-btn" aria-expanded="false" aria-controls="rl-help" title="Cách dùng">?</button>
+      </div>
+    </div>
+    <div class="rl-help" id="rl-help" hidden>
+      <p>Tìm các ảnh <b>bị mất link</b> trong tài liệu đang mở và <b>tự tìm</b> file cùng tên, rồi link lại. Thứ tự tự tìm: thư mục bạn chọn (nếu có) → cùng đường dẫn cũ trên <b>ổ đĩa khác</b> → cùng cấu trúc thư mục cạnh file .ai → thư mục file .ai, thư mục cha → thư mục dùng gần đây → <b>Windows Search</b> (toàn máy).</p>
+      <p>Chip cho biết tìm ở đâu: <b>Ổ khác</b>, <b>Cạnh file .ai</b>, <b>Thư mục cũ</b>… Chip vàng <b>Toàn máy</b> / <b>Trùng</b>: nên bấm vào dòng xem lại trước khi link.</p>
+      <p>Bấm vào một dòng để <b>chọn ảnh đó trên artboard</b>. Icon thư mục: tự chọn file thay thế. Icon gạch: bỏ qua ảnh đó.</p>
+      <p><b>Giữ khung cũ</b>: ảnh mới khác độ phân giải vẫn nằm đúng kích thước, vị trí cũ (kể cả ảnh xoay).</p>
+      <p>Chip <b>Cần kiểm tra</b>: tên file được đoán từ dữ liệu XMP của file .ai. Nên bấm vào dòng để xem trước khi link.</p>
+      <p><b>Cắt link</b>: nhúng ảnh vào file .ai (như Links › Embed Image(s)), không còn phụ thuộc file ảnh gốc. <b>Đang chọn</b>: ảnh đang chọn trên artboard; <b>Tất cả</b>: mọi ảnh còn link (bấm 2 lần). Ảnh đã mất link phải link lại trước mới nhúng được. Hoàn tác bằng Ctrl+Z trong Illustrator.</p>
+    </div>
+
+    <div class="pdf-box pdf-folder">
+      <div class="pdf-folder-row" title="Thư mục tìm">
+        <svg class="exp-folder-ic lu" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="search"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+        <input id="rl-dir" type="text" spellcheck="false" aria-label="Thư mục tìm thêm" placeholder="Đang tự tìm · thêm thư mục" title="Không bắt buộc: Relink tự tìm ở nhiều nơi; chọn thêm thư mục nếu ảnh nằm chỗ khác">
+        <button type="button" id="rl-browse" class="pdf-pill pdf-pill-btn">Chọn</button>
+      </div>
+      <div class="offset-options-row rl-opts">
+        <label class="offset-opt-label" title="Quét cả các thư mục con">
+          <input type="checkbox" id="rl-opt-sub" checked><svg class="lu ui-ic" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="folder-tree"><path d="M20 10a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2.5a1 1 0 0 1-.8-.4l-.9-1.2A1 1 0 0 0 15 3h-2a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1Z" /> <path d="M20 21a1 1 0 0 0 1-1v-3a1 1 0 0 0-1-1h-2.9a1 1 0 0 1-.88-.55l-.42-.85a1 1 0 0 0-.92-.6H13a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1Z" /> <path d="M3 5a2 2 0 0 0 2 2h3" /> <path d="M3 3v13a2 2 0 0 0 2 2h3" /></svg> Thư mục con
+        </label>
+        <label class="offset-opt-label" title="Chấp nhận file cùng tên nhưng khác đuôi, ví dụ logo.psd → logo.png">
+          <input type="checkbox" id="rl-opt-ext"><svg class="lu ui-ic" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="file-type"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M11 18h2" /> <path d="M12 12v6" /> <path d="M9 13v-.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 .5.5v.5" /></svg> Khác đuôi
+        </label>
+        <label class="offset-opt-label" title="Ảnh mới giữ đúng kích thước và vị trí của khung cũ">
+          <input type="checkbox" id="rl-opt-keep" checked><svg class="lu ui-ic" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="scan"><path d="M3 7V5a2 2 0 0 1 2-2h2" /> <path d="M17 3h2a2 2 0 0 1 2 2v2" /> <path d="M21 17v2a2 2 0 0 1-2 2h-2" /> <path d="M7 21H5a2 2 0 0 1-2-2v-2" /></svg> Giữ khung
+        </label>
+      </div>
+    </div>
+
+    <div class="rl-list-head">
+      <div class="offset-header">Ảnh mất link</div>
+      <span class="rl-filter" id="rl-found"></span>
+    </div>
+    <div class="rl-list" id="rl-list" role="listbox" aria-label="Ảnh mất link" data-fill="max"></div>
+
+    <button type="button" id="rl-apply" class="primary offset-apply-btn rl-idle">Link lại</button>
+
+    <div class="rl-embed" id="rl-embed">
+      <span class="rl-embed-label" title="Cắt link: nhúng ảnh vào file .ai (như Links › Embed Image(s)). File .ai sẽ nặng hơn, không cần giữ file ảnh gốc nữa. Ctrl+Z trong Illustrator để hoàn tác, mỗi ảnh một bước."><svg class="lu" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="unlink"><path d="m18.84 12.25 1.72-1.71h-.02a5.004 5.004 0 0 0-.12-7.07 5.006 5.006 0 0 0-6.95 0l-1.72 1.71" /> <path d="m5.17 11.75-1.71 1.71a5.004 5.004 0 0 0 .12 7.07 5.006 5.006 0 0 0 6.95 0l1.71-1.71" /> <line x1="8" x2="8" y1="2" y2="5" /> <line x1="2" x2="5" y1="8" y2="8" /> <line x1="16" x2="16" y1="19" y2="22" /> <line x1="19" x2="22" y1="16" y2="16" /></svg>Cắt link<small id="rl-linked"></small></span>
+      <button type="button" id="rl-embed-sel" class="pdf-pill pdf-pill-btn" title="Nhúng các ảnh link đang chọn trên artboard (tìm cả trong nhóm)">Đang chọn</button>
+      <button type="button" id="rl-embed-all" class="pdf-pill pdf-pill-btn" title="Nhúng mọi ảnh còn link trong file (bấm 2 lần để chắc chắn)">Tất cả</button>
+    </div>
+    <div class="rl-status" id="rl-status" role="status"></div>
+  </section>
+
+  <section data-pane="pdf" class="offset-lab-card ts-card" id="ts-card" data-card="text-swap">
+    <div class="ts-head">
+      <div class="offset-header" title="Text Swap · đổi nhanh chữ và số trong khung chữ, giữ nguyên font, cỡ, màu từng chữ">Text Swap</div>
+      <div class="color-mode-toggle ts-scope" id="ts-scope" role="radiogroup" aria-label="Phạm vi">
+        <button type="button" class="color-mode-btn" data-scope="sel" role="radio" title="Chữ đang bôi đen, hoặc các khung chữ đang chọn (kể cả trong nhóm)"><svg class="lu ui-ic" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="mouse-pointer-2"><path d="M13.97 15.76a3 3 0 0 1 1.8-1.8l5.71-2.08a1 1 0 0 0-.1-1.8l-17-7a1 1 0 0 0-1.3 1.3l7 17a1 1 0 0 0 1.86-.04z" /></svg>Chọn</button>
+        <button type="button" class="color-mode-btn" data-scope="artboard" role="radio" title="Mọi khung chữ trên artboard đang mở"><svg class="lu ui-ic" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="rectangle-horizontal"><rect x="2" y="5" width="20" height="14" rx="2" /></svg>Artboard</button>
+        <button type="button" class="color-mode-btn" data-scope="doc" role="radio" title="Mọi khung chữ trong file"><svg class="lu ui-ic" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="file"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /></svg>File</button>
+      </div>
+    </div>
+
+    <div class="color-mode-toggle ts-tabs" id="ts-tabs" role="tablist" aria-label="Nhóm phép đổi">
+      <button type="button" class="color-mode-btn" data-g="case" role="tab"><svg class="lu ts-ic" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="case-sensitive"><path d="m2 16 4.039-9.69a.5.5 0 0 1 .923 0L11 16" /> <path d="M22 9v7" /> <path d="M3.304 13h6.392" /> <circle cx="18.5" cy="12.5" r="3.5" /></svg><span>Chữ</span></button>
+      <button type="button" class="color-mode-btn" data-g="num" role="tab"><svg class="lu ts-ic" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="hash"><line x1="4" x2="20" y1="9" y2="9" /> <line x1="4" x2="20" y1="15" y2="15" /> <line x1="10" x2="8" y1="3" y2="21" /> <line x1="16" x2="14" y1="3" y2="21" /></svg><span>Số</span></button>
+      <button type="button" class="color-mode-btn" data-g="money" role="tab"><svg class="lu ts-ic" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="coins"><path d="M13.744 17.736a6 6 0 1 1-7.48-7.48" /> <path d="M15 6h1v4" /> <path d="m6.134 14.768.866-.5 2 3.464" /> <circle cx="16" cy="8" r="6" /></svg><span>Tiền</span></button>
+      <button type="button" class="color-mode-btn" data-g="clean" role="tab"><svg class="lu ts-ic" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="brush-cleaning"><path d="m16 22-1-4" /> <path d="M19 14a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2h-3a1 1 0 0 1-1-1V4a2 2 0 0 0-4 0v5a1 1 0 0 1-1 1H6a2 2 0 0 0-2 2v1a1 1 0 0 0 1 1" /> <path d="M19 14H5l-1.973 6.767A1 1 0 0 0 4 22h16a1 1 0 0 0 .973-1.233z" /> <path d="m8 22 1-4" /></svg><span>Dọn</span></button>
+    </div>
+    <div class="ts-group" data-g="case">
+      <span class="ts-label">Chữ</span>
+      <div class="ts-btns">
+        <button type="button" class="ts-btn" data-op="upper" title="VIẾT HOA TẤT CẢ"><svg class="lu ts-ic" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="case-upper"><path d="M15 11h4.5a1 1 0 0 1 0 5h-4a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h3a1 1 0 0 1 0 5" /> <path d="m2 16 4.039-9.69a.5.5 0 0 1 .923 0L11 16" /> <path d="M3.304 13h6.392" /></svg><span>HOA</span></button>
+        <button type="button" class="ts-btn" data-op="lower" title="viết thường tất cả (giữ VNĐ, TP.HCM…)"><svg class="lu ts-ic" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="case-lower"><path d="M10 9v7" /> <path d="M14 6v10" /> <circle cx="17.5" cy="12.5" r="3.5" /> <circle cx="6.5" cy="12.5" r="3.5" /></svg><span>thường</span></button>
+        <button type="button" class="ts-btn" data-op="title" title="Viết Hoa Đầu Mỗi Từ"><svg class="lu ts-ic" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="type"><path d="M12 4v16" /> <path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2" /> <path d="M9 20h6" /></svg><span>Hoa Từ</span></button>
+        <button type="button" class="ts-btn" data-op="sentence" title="Viết hoa đầu câu"><svg class="lu ts-ic" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="pilcrow"><path d="M13 4v16" /> <path d="M17 4v16" /> <path d="M19 4H9.5a4.5 4.5 0 0 0 0 9H13" /></svg><span>Hoa câu</span></button>
+        <button type="button" class="ts-btn" data-op="toggle" title="Đảo hoa ⇄ thường (chữa lỗi quên tắt CapsLock: vIẾT → Viết)"><svg class="lu ts-ic" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="arrow-up-down"><path d="m21 16-4 4-4-4" /> <path d="M17 20V4" /> <path d="m3 8 4-4 4 4" /> <path d="M7 4v16" /></svg><span>Đảo</span></button>
+      </div>
+    </div>
+    <div class="ts-group" data-g="num">
+      <span class="ts-label">Số</span>
+      <div class="ts-btns">
+        <button type="button" class="ts-btn" data-op="swap" title="Đổi chỗ dấu . và , trong con số: 3000.000 ⇄ 3000,000 (không đụng dấu câu, ngày, giờ, số điện thoại)"><svg class="lu ts-ic" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="arrow-left-right"><path d="M8 3 4 7l4 4" /> <path d="M4 7h16" /> <path d="m16 21 4-4-4-4" /> <path d="M20 17H4" /></svg><span>. ,</span></button>
+        <button type="button" class="ts-btn" data-op="vn" title="Kiểu Việt: 1.000.000,5">1.000,5</button>
+        <button type="button" class="ts-btn" data-op="en" title="Kiểu Anh: 1,000,000.5">1,000.5</button>
+        <button type="button" class="ts-btn" data-op="group" title="Thêm dấu phân cách hàng nghìn: 3000000 → 3.000.000 (bỏ qua năm 2026, sửa nhóm lệch 3000.000)"><svg class="lu ts-ic" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="plus"><path d="M5 12h14" /> <path d="M12 5v14" /></svg><span>000</span></button>
+        <button type="button" class="ts-btn" data-op="ungroup" title="Bỏ dấu phân cách hàng nghìn: 3.000.000 → 3000000"><svg class="lu ts-ic" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="minus"><path d="M5 12h14" /></svg><span>000</span></button>
+      </div>
+    </div>
+    <div class="ts-group" data-g="money">
+      <span class="ts-label">Tiền</span>
+      <div class="ts-btns">
+        <select id="ts-cur" class="ts-select" title="Đơn vị tiền dùng khi đồng bộ">
+          <option value="VNĐ">VNĐ</option><option value="đ">đ</option><option value="₫">₫</option><option value="VND">VND</option><option value="đồng">đồng</option>
+        </select>
+        <button type="button" class="ts-btn" data-op="money" title="Đồng bộ đ · VNĐ · VND · ₫ · đồng sau con số về đơn vị đã chọn"><svg class="lu ts-ic" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="banknote"><rect width="20" height="12" x="2" y="6" rx="2" /> <circle cx="12" cy="12" r="2" /> <path d="M6 12h.01M18 12h.01" /></svg><span>Đồng bộ</span></button>
+        <button type="button" class="ts-btn" data-op="kTr" title="300k → 300.000đ · 1,5tr → 1.500.000đ"><svg class="lu ts-ic" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="calculator"><rect width="16" height="20" x="4" y="2" rx="2" /> <line x1="8" x2="16" y1="6" y2="6" /> <line x1="16" x2="16" y1="14" y2="18" /> <path d="M16 10h.01" /> <path d="M12 10h.01" /> <path d="M8 10h.01" /> <path d="M12 14h.01" /> <path d="M8 14h.01" /> <path d="M12 18h.01" /> <path d="M8 18h.01" /></svg><span>k / tr</span></button>
+      </div>
+    </div>
+    <div class="ts-group" data-g="clean">
+      <span class="ts-label">Dọn</span>
+      <div class="ts-btns">
+        <button type="button" class="ts-btn" data-op="nfc" title="Chữ Việt bị tách dấu (dán từ Mac / Word / web) làm font hiện ô vuông, dấu lệch → gộp lại dạng dựng sẵn"><svg class="lu ts-ic" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="spell-check"><path d="m20 15-5.5 5.5L12 18" /> <path d="m4 16 6-12 5.115 10.23" /> <path d="M6 12h8" /></svg><span>Tách dấu</span></button>
+        <button type="button" class="ts-btn" data-op="spaces" title="Bỏ khoảng trắng thừa, dấu cách trước , . : ; ! ? và ở đầu / cuối dòng"><svg class="lu ts-ic" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="space"><path d="M22 17v1c0 .5-.5 1-1 1H3c-.5 0-1-.5-1-1v-1" /></svg><span>Khoảng trắng</span></button>
+        <button type="button" class="ts-btn" data-op="tcvn3" title="Chữ gõ kiểu TCVN3 (font .VnTime, .VnArial…) bị lỗi khi đổi sang font Unicode → đổi sang Unicode. Nhớ đổi font sau đó"><svg class="lu ts-ic" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="languages"><path d="m5 8 6 6" /> <path d="m4 14 6-6 2-3" /> <path d="M2 5h12" /> <path d="M7 2h1" /> <path d="m22 22-5-10-5 10" /> <path d="M14 18h6" /></svg><span>TCVN3</span></button>
+        <button type="button" class="ts-btn" data-op="vni" title="Chữ gõ kiểu VNI (font VNI-Times, VNI-Helve…) → Unicode. Nhớ đổi font sau đó"><svg class="lu ts-ic" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="languages"><path d="m5 8 6 6" /> <path d="m4 14 6-6 2-3" /> <path d="M2 5h12" /> <path d="M7 2h1" /> <path d="m22 22-5-10-5 10" /> <path d="M14 18h6" /></svg><span>VNI</span></button>
+      </div>
+    </div>
+    <div class="ts-preview" id="ts-preview" hidden>
+      <div class="ts-sum" id="ts-sum"></div>
+      <div class="ts-rows" id="ts-rows"></div>
+      <div class="ts-actions">
+        <button type="button" class="pdf-pill pdf-pill-btn" id="ts-cancel">Huỷ</button>
+        <button type="button" class="primary offset-apply-btn" id="ts-apply">Áp dụng</button>
+      </div>
+    </div>
+    <div class="rl-status ts-status" id="ts-status" role="status"></div>
+  </section>
+
+  <div data-pane="explore" class="explore" data-card="explore">
     <section class="explore-card">
       <h4 class="explore-title">
         <svg class="explore-brand explore-brand-fb" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1877F2"/><path d="M13.2 19v-6h2l.4-2.4h-2.4V9.2c0-.7.3-1.2 1.3-1.2h1.2V5.9c-.2 0-1-.1-1.8-.1-1.8 0-3 1.1-3 3.1v1.7H8.9V13h2v6z" fill="#fff"/></svg>
@@ -574,7 +1591,7 @@
         <div class="explore-feature-text">
           <div class="explore-feature-title">Cập nhật từ group SCCTLM</div>
           <div class="explore-feature-sub">Tin cộng đồng · Nội dung minh họa</div>
-          <button type="button" class="explore-pill explore-ext" data-url="https://www.facebook.com/groups/sangchoichutoilammau">Xem trên Facebook <svg class="explore-ext-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>
+          <button type="button" class="explore-pill explore-ext" data-url="https://www.facebook.com/groups/sangchoichutoilammau">Xem trên Facebook <svg class="explore-ext-icon lu" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="external-link"><path d="M15 3h6v6" /> <path d="M10 14 21 3" /> <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg></button>
         </div>
       </div>
     </section>
@@ -590,7 +1607,7 @@
           <div class="explore-channel-name">SCCTLM</div>
           <div class="explore-channel-handle">@scctlm</div>
         </div>
-        <button type="button" class="explore-pill explore-ext" data-url="https://www.youtube.com/@scctlm">Xem kênh <svg class="explore-ext-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>
+        <button type="button" class="explore-pill explore-ext" data-url="https://www.youtube.com/@scctlm">Xem kênh <svg class="explore-ext-icon lu" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="external-link"><path d="M15 3h6v6" /> <path d="M10 14 21 3" /> <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg></button>
       </div>
       <div class="explore-playlist">
         <div class="explore-playlist-info">
@@ -603,17 +1620,12 @@
       <div id="explore-chips" class="explore-chips" role="radiogroup" aria-label="Lọc theo chủ đề"></div>
       <ul id="explore-videos" class="explore-videos"></ul>
       <div class="explore-note">Video mở bằng trình duyệt của bạn.</div>
-      <button type="button" class="explore-pill explore-all explore-ext" data-url="https://www.youtube.com/@scctlm/videos">Xem tất cả hướng dẫn <svg class="explore-ext-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>
+      <button type="button" class="explore-pill explore-all explore-ext" data-url="https://www.youtube.com/@scctlm/videos">Xem tất cả hướng dẫn <svg class="explore-ext-icon lu" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="external-link"><path d="M15 3h6v6" /> <path d="M10 14 21 3" /> <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg></button>
     </section>
   </div>
 
   <div id="status" class="muted"></div>
   <ul id="results" class="list"></ul>
-  <div class="foot">
-    <button id="reload-panel" class="link" title="Tải lại panel và engine ExtendScript sau khi sửa mã; không cần khởi động lại Illustrator">↻ Tải lại</button>
-    <span id="version-label" class="version" title="Phiên bản đang cài"></span>
-    <button id="update-check" class="link" hidden>Kiểm tra cập nhật</button>
-  </div>
 
   <div id="notice-toast" class="notice-toast" role="status" aria-live="polite" hidden>
     <span id="notice-toast-text" class="notice-toast-text"></span>
@@ -646,19 +1658,50 @@
   <script src="notice-launcher.js"></script>
   <script src="updater.js"></script>
   <script src="update-ui.js"></script>
-  <script src="panel.js"></script>
+  <script src="card-host.js"></script>
+<script src="layout.js"></script>
+<script src="panel.js"></script>
+  <script src="size-paste.js"></script>
   <script src="doc-size.js"></script>
   <script src="artboard-presets.js"></script>
   <script src="artboard-layout.js"></script>
   <script src="artboard-tab.js"></script>
+  <script src="artboard-v2.js"></script>
+  <script>
+  (function () { var s = document.querySelector('.artboard .ab-filter'); if (!s) return;
+    s.addEventListener('change', function () { var c = document.querySelector('.artboard .ab-chip[data-filter="' + s.value + '"]'); if (c) c.click(); }); }());</script>
+  <script src="color-safe-ui.js"></script>
   <script src="color-mode.js"></script>
   <script src="pdf-panel.js"></script>
   <script src="color-picker-launcher.js"></script>
+  <script src="header-color.js"></script>
+  <script src="pdf-unpack-panel.js"></script>
+  <script src="btn-flow.js"></script>
+  <script src="tab-icons.js"></script>
+<script src="seg-motion.js"></script>
   <script src="grid-settings.js"></script>
   <script src="logo-lab-panel.js"></script>
   <script src="tabs.js"></script>
+
+  <script src="layout-sample-text.js"></script>
+  <script src="layout-auto.js"></script>
+  <script src="layout-grid.js"></script>
   <script src="offset-panel.js"></script>
   <script src="align-panel.js"></script>
+  <script src="jsx/superellipse-math.jsx"></script>
+  <script src="superellipse-panel.js"></script>
+  <script src="holo.js"></script>
+  <script src="sticker.js"></script>
+  <script src="line-lab.js"></script>
+  <script src="relink-panel.js"></script>
+  <script src="text-swap.js"></script>
+  <script src="text-swap-panel.js"></script>
+<script src="qr-encode.js"></script>
+<script src="qr-style.js"></script>
+<script src="qr-panel.js"></script>
   <script src="explore-panel.js"></script>
+  <script src="power-ux.js"></script>
+  <script src="layout-ui.js"></script>
+<script src="fill-height.js"></script>
 </body>
 </html>

@@ -1,6 +1,7 @@
 // Unit tests for CEP & Illustrator performance optimizations:
 // - Zero background setInterval polling in panel.js and offset-panel.js
-// - Tab-gated & visibility-gated ExtendScript refreshes
+// - Card-visibility-gated ExtendScript refreshes (a card counts as shown while its offsetParent is set,
+//   so a card moved to another tab still refreshes on the tab that holds it)
 // - In-flight evalScript deduplication in panel.js, offset-panel.js, and bridge.js
 // - Strictly read-only and bounded passive inspection in offset-engine.jsx
 // - Deferred YouTube thumbnail rendering in explore-panel.js
@@ -11,6 +12,12 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const root = path.join(__dirname, '..');
+
+// A stand-in card element: its offsetParent is non-null only while the active tab holds it,
+// which is how the panels decide whether a card is on screen.
+function cardOn(body, tabs, extra) {
+  return Object.assign({ get offsetParent() { return tabs.indexOf(body.dataset.tab) >= 0 ? {} : null; } }, extra);
+}
 
 function makePanelSandbox(initialTab) {
   const docListeners = {};
@@ -38,11 +45,14 @@ function makePanelSandbox(initialTab) {
     document: {
       hidden: false,
       body: { dataset: { tab: initialTab } },
-      getElementById() { return null; },
+      getElementById(id) { return id === 'artboards' ? artboardsBox : null; },
       addEventListener(evt, fn) { (docListeners[evt] = docListeners[evt] || []).push(fn); },
       dispatchEvent() {}
     }
   };
+  const artboardsBox = cardOn(sandbox.document.body, ['artboard', 'pdf'], {
+    textContent: '', appendChild() {}, querySelectorAll() { return []; }
+  });
   sandbox.window = sandbox;
   vm.createContext(sandbox);
   vm.runInContext(fs.readFileSync(path.join(root, 'src/app/panel.js'), 'utf8'), sandbox);
@@ -125,7 +135,11 @@ test('offset-panel.js does not schedule 800ms setInterval polling and gates insp
       hidden: false,
       body: { dataset: { tab: 'artboard' } },
       getElementById() { return null; },
-      querySelector(sel) { return sel === '.offset-lab-card' ? cardEl : null; },
+      querySelector(sel) {
+        if (sel === '.offset-lab-card') return cardEl;
+        if (sel === '[data-card="offset-lab"]') return offsetCard;
+        return null;
+      },
       querySelectorAll() { return []; },
       addEventListener(evt, fn) { (docListeners[evt] = docListeners[evt] || []).push(fn); }
     },
@@ -137,6 +151,7 @@ test('offset-panel.js does not schedule 800ms setInterval polling and gates insp
     }
   };
   sandbox.window = sandbox;
+  const offsetCard = cardOn(sandbox.document.body, ['daily']);
   vm.createContext(sandbox);
   vm.runInContext(fs.readFileSync(path.join(root, 'src/app/offset-panel.js'), 'utf8'), sandbox);
 
@@ -276,7 +291,11 @@ test('explore-panel defers YouTube thumbnail rendering until Khám phá tab is o
         if (id === 'explore-chips') return chipsContainer;
         return null;
       },
-      querySelector(sel) { return sel === '[data-pane="explore"]' ? explorePane : null; },
+      querySelector(sel) {
+        if (sel === '[data-pane="explore"]') return explorePane;
+        if (sel === '[data-card="explore"]') return exploreCard;
+        return null;
+      },
       addEventListener(evt, fn) { (docListeners[evt] = docListeners[evt] || []).push(fn); }
     },
     window: { open() {} },
@@ -284,6 +303,7 @@ test('explore-panel defers YouTube thumbnail rendering until Khám phá tab is o
     __adobe_cep__: undefined
   };
   sandbox.window.document = sandbox.document;
+  const exploreCard = cardOn(sandbox.document.body, ['explore']);
   vm.createContext(sandbox);
   vm.runInContext(fs.readFileSync(path.join(root, 'src/app/explore-panel.js'), 'utf8'), sandbox);
 

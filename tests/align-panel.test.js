@@ -10,7 +10,7 @@ test('index.html: Align card is at the bottom of Daily tab after Offset Lab with
 
   const offsetIdx = html.indexOf('class="offset-lab-card"');
   const alignIdx = html.indexOf('class="align-card"');
-  const artboardsIdx = html.indexOf('class="artboards-shared"');
+  const artboardsIdx = html.indexOf('class="artboards-shared');
 
   assert.ok(offsetIdx > 0, 'offset-lab-card must exist');
   assert.ok(alignIdx > offsetIdx, 'align-card must appear after offset-lab-card');
