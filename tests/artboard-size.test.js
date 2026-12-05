@@ -12,17 +12,18 @@ const call = (name, ...args) => JSON.parse(vm.runInContext(
 
 const near = (a, b, tol) => assert.ok(Math.abs(a - b) <= tol, `${a} not within ${tol} of ${b}`);
 
-test('unit factors: 72 pt = 1 in = 25.4 mm = 2.54 cm, and 1 px = 1 pt', () => {
+test('unit factors: 72 pt = 1 in = 25.4 mm = 2.54 cm = 0.0254 m, and 1 px = 1 pt', () => {
+  near(call('artboardToPt', 0.0254, 'm'), 72, 1e-9);
   near(call('artboardToPt', 1, 'in'), 72, 1e-9);
   near(call('artboardToPt', 25.4, 'mm'), 72, 1e-9);
   near(call('artboardToPt', 2.54, 'cm'), 72, 1e-9);
   assert.strictEqual(call('artboardToPt', 1, 'pt'), 1);
   assert.strictEqual(call('artboardToPt', 1, 'px'), 1);
-  assert.strictEqual(Array.from(vm.runInContext('ARTBOARD_UNITS', ctx)).join(','), 'pt,mm,cm,in,px');
+  assert.strictEqual(Array.from(vm.runInContext('ARTBOARD_UNITS', ctx)).join(','), 'pt,mm,cm,m,in,px');
 });
 
 test('round trip through every unit stays within 1e-6 points', () => {
-  for (const unit of ['pt', 'mm', 'cm', 'in', 'px']) {
+  for (const unit of ['pt', 'mm', 'cm', 'm', 'in', 'px']) {
     const back = call('artboardFromPt', call('artboardToPt', 595.2755905511812, unit), unit);
     near(back, 595.2755905511812, 1e-6);
   }
