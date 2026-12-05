@@ -19,7 +19,9 @@
       fired = true;
       document.dispatchEvent(new CustomEvent('tab-changed', { detail: tab }));
     };
-    if (window.requestAnimationFrame) window.requestAnimationFrame(function () { setTimeout(fire, 0); });
-    setTimeout(fire, 120);
+    // The pane is already shown; the refresh work listeners run on "tab-changed" waits until the tab
+    // slide (300 ms in layout-tweaks.css / tab-icons.js) is done so it does not steal its frames.
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(fire, still ? 0 : 320);
   };
 }());

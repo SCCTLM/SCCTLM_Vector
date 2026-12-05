@@ -61,17 +61,47 @@
     p.className = 'tab-pill no-anim';
     bar.insertBefore(p, bar.firstChild);
     bar.classList.add('has-pill');
+    // The tabs resize with a CSS transition while the pill moves, so a CSS transition on the pill would
+    // aim at a box that is still changing and drift from the tab edges. Instead the pill rides on the
+    // active tab's live box plus an offset (where the pill was minus where the tab started) that eases
+    // to zero on the same 300 ms ease-out cubic curve as the tabs, so it glides straight to the end.
+    var DUR = 300, cur = null, lastOn = null, anim = 0, from = null, start = null, t0 = 0;
+    var still = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+    function boxOf(el) { return { x: el.offsetLeft, w: el.offsetWidth }; }
+    function paint(r) {
+      cur = r;
+      p.style.width = r.w + 'px';
+      p.style.transform = 'translateX(' + r.x + 'px)';
+    }
+    function step() {
+      // Time each frame with performance.now(): the rAF timestamp is the frame start and can sit on a
+      // different tick than t0, which made the first frame read as finished.
+      var k = Math.max(0, Math.min(1, (performance.now() - t0) / DUR)), left = Math.pow(1 - k, 3), live = boxOf(lastOn);
+      paint({ x: live.x + (from.x - start.x) * left, w: live.w + (from.w - start.w) * left });
+      anim = k < 1 ? requestAnimationFrame(step) : 0;
+    }
     function place() {
       var on = bar.querySelector('.tab.on');
       if (!on) return;
-      p.style.width = on.offsetWidth + 'px';
-      p.style.transform = 'translateX(' + on.offsetLeft + 'px)';
       p.style.backgroundColor = on.getAttribute('data-color') || TAB_COLOR[on.getAttribute('data-tab')] || '#4cc479';
+      var moved = lastOn && on !== lastOn;
+      lastOn = on;
+      if (moved && cur && !still.matches) {
+        if (anim) cancelAnimationFrame(anim);
+        from = cur; start = boxOf(on); t0 = performance.now();
+        anim = requestAnimationFrame(step);
+      } else if (!anim) {
+        paint(boxOf(on));
+      }
     }
     place();
     requestAnimationFrame(function () { p.classList.remove('no-anim'); });
     new MutationObserver(place).observe(bar, { attributes: true, childList: true, subtree: true, attributeFilter: ['class', 'data-color', 'hidden'] });
-    window.addEventListener('resize', function () { p.classList.add('no-anim'); place(); requestAnimationFrame(function () { p.classList.remove('no-anim'); }); });
+    // Settle on the exact box once the tab width transition ends, in case it ran a frame behind.
+    bar.addEventListener('transitionend', function (e) { if (!anim && lastOn && e.propertyName === 'flex-grow') paint(boxOf(lastOn)); });
+    // A tab switch can toggle the scrollbar and fire resize mid-slide; a running slide already reads
+    // the live tab box every frame, so only snap when idle.
+    window.addEventListener('resize', function () { if (!anim && lastOn) paint(boxOf(lastOn)); });
   }
 
   var INVERT = true;
