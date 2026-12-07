@@ -277,7 +277,7 @@ var SCCTLMLayout = (function () {
       var nonDate = [];
       for (i = 0; i < rest.length; i++) {
         f = rest[i];
-        if (!res.date && f.text.length <= 36 && /\d{1,2}\s*[./-]\s*\d{1,2}/.test(f.text)) {
+        if (!res.date && f.text.length <= 36 && /\d{1,2}\s*[.\/-]\s*\d{1,2}/.test(f.text)) {
           res.date = f.text;
         } else {
           nonDate.push(f);
