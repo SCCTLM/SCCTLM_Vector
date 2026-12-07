@@ -100,6 +100,8 @@
     offsetDetect: function () { return evalScript('offsetDetectExisting()'); },
     offsetUpdate: function (job) { return evalScript('offsetUpdateExisting(' + literal(JSON.stringify(job)) + ')'); },
     offsetInspect: function () { return dedupeRead('offsetInspect', 'offsetInspectSelection()'); },
+    typeLabPeek: function () { return dedupeRead('typeLabPeek', 'typeLabPeek()'); },
+    typeLabGet: function () { return dedupeRead('typeLabGet', 'typeLabGet()'); },
     alignObjects: function (job) { return evalScript('engineAlignObjects(' + literal(JSON.stringify(job || {})) + ')'); },
     superellipseInspect: function () { return dedupeRead('superellipseInspect', 'superellipseInspect()'); },
     superellipseApply: function (job) { return evalScript('superellipseApply(' + literal(JSON.stringify(job)) + ')'); },

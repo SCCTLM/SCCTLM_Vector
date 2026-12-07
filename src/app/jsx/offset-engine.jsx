@@ -874,3 +874,121 @@ function offsetInspectSelection() {
     return JSON.stringify({ ok: false, error: engineErrorMessage(err) });
   }
 }
+
+// O(1) strictly read-only selection fingerprint for live preview sync (Type Lab & Offset Lab).
+// Never walks path points, scans siblings, or mutates TextFrames.
+function typeLabPeek() {
+  try {
+    if (app.documents.length === 0) {
+      return JSON.stringify({ ok: true, hasDoc: false, count: 0, key: "" });
+    }
+    var doc = app.activeDocument;
+    var sel = doc.selection;
+    if (!sel || sel.length === 0 || typeof sel === "string") {
+      return JSON.stringify({ ok: true, hasDoc: true, count: 0, key: "" });
+    }
+    var key = (doc.name || "") + "|" + sel.length;
+    var limit = Math.min(sel.length, 6);
+    for (var i = 0; i < limit; i++) {
+      try {
+        var it = sel[i];
+        var t = it.typename || "";
+        key += "|" + t + ":" + (it.name || "") + ":" +
+          Math.round((it.left || 0) * 10) + "," +
+          Math.round((it.top || 0) * 10) + "," +
+          Math.round((it.width || 0) * 10) + "," +
+          Math.round((it.height || 0) * 10);
+        if (t === "PathItem" && it.pathPoints) {
+          key += ":p" + it.pathPoints.length;
+        } else if (t === "CompoundPathItem" && it.pathItems) {
+          key += ":c" + it.pathItems.length;
+        } else if (t === "GroupItem" && it.pageItems) {
+          key += ":g" + it.pageItems.length;
+        } else if (t === "TextFrame") {
+          key += ":t" + String(it.contents || "").substring(0, 40);
+        }
+      } catch (eItem) {}
+    }
+    return JSON.stringify({ ok: true, hasDoc: true, count: sel.length, key: key });
+  } catch (err) {
+    return JSON.stringify({ ok: false, error: engineErrorMessage(err) });
+  }
+}
+
+function typeLabEscapeXml(s) {
+  return String(s || "")
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+// Returns a standalone SVG string representing the current Illustrator selection for Type Lab.
+// Strictly read-only: reuses offsetShapeFromSelection() and never duplicates/outlines TextFrames.
+function typeLabGet() {
+  try {
+    if (app.documents.length === 0) {
+      return JSON.stringify({ ok: false, hasDoc: false, count: 0 });
+    }
+    var doc = app.activeDocument;
+    var sel = doc.selection;
+    if (!sel || sel.length === 0 || typeof sel === "string") {
+      return JSON.stringify({ ok: false, hasDoc: true, count: 0 });
+    }
+    var name = "";
+    if (sel.length === 1 && sel[0]) {
+      try { name = sel[0].name || ""; } catch (eName) {}
+    }
+    var shape = JSON.parse(offsetShapeFromSelection());
+    if (shape && shape.ok && shape.d) {
+      var w = Math.max(1, shape.w);
+      var h = Math.max(1, shape.h);
+      var scale = 800 / Math.max(w, h);
+      var sw = Math.max(1, Math.round(w * scale));
+      var sh = Math.max(1, Math.round(h * scale));
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' +
+        shape.x + ' ' + shape.y + ' ' + w + ' ' + h +
+        '" width="' + sw + '" height="' + sh + '">' +
+        '<path d="' + shape.d + '" fill="#000000" fill-rule="evenodd"/>' +
+        '</svg>';
+      return JSON.stringify({ ok: true, count: sel.length, name: name, svg: svg });
+    }
+    // Read-only TextFrame fallback: render text content into an SVG without mutating the doc.
+    if (sel.length === 1 && sel[0] && sel[0].typename === "TextFrame") {
+      var txt = String(sel[0].contents || "")
+        .replace(/[\r\n\x03]+/g, " ")
+        .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, "")
+        .replace(/^\s+|\s+$/g, "")
+        .substring(0, 60);
+      if (txt) {
+        var family = "sans-serif";
+        var weight = "700";
+        var fontStyle = "normal";
+        try {
+          var tf = sel[0].textRange.characterAttributes.textFont;
+          if (tf && tf.family) family = tf.family;
+          if (tf && tf.style) {
+            var st = String(tf.style).toLowerCase();
+            if (st.indexOf("italic") >= 0 || st.indexOf("oblique") >= 0) fontStyle = "italic";
+            if (st.indexOf("light") >= 0 || st.indexOf("thin") >= 0) weight = "300";
+            else if (st.indexOf("regular") >= 0 || st.indexOf("normal") >= 0) weight = "400";
+            else if (st.indexOf("medium") >= 0) weight = "500";
+            else if (st.indexOf("black") >= 0 || st.indexOf("heavy") >= 0) weight = "900";
+          }
+        } catch (eFont) {}
+        var fontSize = Math.max(40, Math.min(220, Math.round(900 / Math.max(txt.length, 3))));
+        var textSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 320" width="800" height="320">' +
+          '<text x="400" y="180" text-anchor="middle" dominant-baseline="central" fill="#000000" ' +
+          'font-family="' + typeLabEscapeXml(family) + ', sans-serif" font-weight="' + weight +
+          '" font-style="' + fontStyle + '" font-size="' + fontSize + '">' +
+          typeLabEscapeXml(txt) + '</text></svg>';
+        return JSON.stringify({ ok: true, count: 1, name: name || txt, svg: textSvg });
+      }
+    }
+    return JSON.stringify({ ok: false, count: sel.length, tooMany: !!(shape && shape.tooMany) });
+  } catch (err) {
+    return JSON.stringify({ ok: false, error: engineErrorMessage(err) });
+  }
+}
