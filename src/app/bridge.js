@@ -38,7 +38,7 @@
       var base = global.location.href.replace(/[?#].*$/, '').replace(/[^\/]*$/, '').replace(/^file:\/\/\/?/, '');
       base = decodeURIComponent(base);
       if (!/^[A-Za-z]:/.test(base)) base = '/' + base;
-      var evalExpr = '(function(){try{$.evalFile(File(' + jsonText(base + 'jsx/engine.jsx') + '));return "ok";}catch(e){return "LOAD_ERR:"+(e&&e.message?e.message:String(e));}})()';
+      var evalExpr = 'try{$.evalFile(File(' + jsonText(base + 'jsx/engine.jsx') + '));"ok";}catch(e){"LOAD_ERR:"+(e&&e.message?e.message:String(e));}';
       engineLoaded = rawEval(evalExpr).then(function (r) {
         if (r !== 'ok') { engineLoaded = null; throw new Error('Không tải được engine: ' + r); }
       });
