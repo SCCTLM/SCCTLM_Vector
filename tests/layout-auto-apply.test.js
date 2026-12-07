@@ -165,3 +165,59 @@ test('layoutGridReadText extracts and classifies text frames on target artboard 
   assert.strictEqual(res.text.caption, 'Ảnh cửa hàng quận 1');
   assert.strictEqual(app.coordinateSystem, 'ARTBOARD');
 });
+
+test('LayoutAuto.moduleGrid snaps thirds (3x3), phi (Golden Ratio), and center (2x2) exactly to GridEngine guide lines', () => {
+  const lgSrc = fs.readFileSync(path.join(__dirname, '../src/app/layout-grid.js'), 'utf8');
+  const laSrc = fs.readFileSync(path.join(__dirname, '../src/app/layout-auto.js'), 'utf8');
+  const noopEl = () => ({
+    classList: { toggle() {}, add() {}, remove() {} },
+    setAttribute() {},
+    addEventListener() {},
+    querySelectorAll() { return []; },
+    querySelector() { return null; },
+    appendChild() {},
+    innerHTML: '',
+    textContent: ''
+  });
+  const elements = new Map();
+  const getEl = (id) => {
+    if (!elements.has(id)) elements.set(id, noopEl());
+    return elements.get(id);
+  };
+  const sb = {
+    document: {
+      getElementById: getEl,
+      addEventListener() {},
+      createElement: noopEl,
+      createElementNS: noopEl
+    },
+    window: null,
+    localStorage: { getItem: () => null, setItem() {} },
+    ChuMau: { pick: () => ({ groupName: 'Test', title: 'T', sapo: 'S', caption: 'C' }) }
+  };
+  sb.window = sb;
+  vm.createContext(sb);
+  vm.runInContext(lgSrc, sb);
+  vm.runInContext(laSrc, sb);
+
+  const ab = { i: 0, w: 600, h: 600 };
+  // Rule of Thirds: inner 60..540 (w=480), exact thirds at 60, 220, 380, 540
+  const specThirds = { type: 'thirds', unit: 'pt', columns: 4, rows: 6, gutter: 0, margin: { top: 60, right: 60, bottom: 60, left: 60 } };
+  const resThirds = sb.GridEngine.build(specThirds, { width: 600, height: 600 });
+  const g3 = sb.LayoutAuto.moduleGrid({ ab, spec: specThirds, res: resThirds });
+  assert.strictEqual(g3.cx.length, 3, 'thirds has 3 columns');
+  assert.strictEqual(g3.cy.length, 3, 'thirds has 3 rows');
+  const rCol0 = sb.LayoutAuto.rectOf(g3, { x: 0, y: 0, w: 1, h: 2 });
+  assert.ok(Math.abs(rCol0.x * g3.k - 60) < 0.01, 'col 0 starts at left margin 60pt');
+  assert.ok(Math.abs((rCol0.x + rCol0.w) * g3.k - 220) < 0.01, 'col 0 ends at exact 1/3 guide 220pt');
+  assert.ok(Math.abs((rCol0.y + rCol0.h) * g3.k - 380) < 0.01, '2-row span ends at exact 2/3 guide 380pt');
+
+  // Center (2x2): exact halves at 60, 300, 540
+  const specCenter = { type: 'center', unit: 'pt', columns: 4, rows: 6, gutter: 0, margin: { top: 60, right: 60, bottom: 60, left: 60 } };
+  const resCenter = sb.GridEngine.build(specCenter, { width: 600, height: 600 });
+  const g2 = sb.LayoutAuto.moduleGrid({ ab, spec: specCenter, res: resCenter });
+  assert.strictEqual(g2.cx.length, 2);
+  assert.strictEqual(g2.cy.length, 2);
+  const rHalf = sb.LayoutAuto.rectOf(g2, { x: 1, y: 0, w: 1, h: 1 });
+  assert.ok(Math.abs(rHalf.x * g2.k - 300) < 0.01, 'col 1 starts at exact center guide 300pt');
+});

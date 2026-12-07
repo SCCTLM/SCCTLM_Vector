@@ -177,8 +177,12 @@
     });
   }
   function rectOf(g, b) {
-    var x = g.cx[b.x], y = g.cy[b.y];
-    return { x: x, y: y, w: g.cx[b.x + b.w - 1] + g.colW - x, h: g.cy[b.y + b.h - 1] + g.rowH - y };
+    var x0 = Math.max(0, Math.min(g.cx.length - 1, b.x));
+    var x1 = Math.max(x0, Math.min(g.cx.length - 1, b.x + b.w - 1));
+    var y0 = Math.max(0, Math.min(g.cy.length - 1, b.y));
+    var y1 = Math.max(y0, Math.min(g.cy.length - 1, b.y + b.h - 1));
+    var x = g.cx[x0], y = g.cy[y0];
+    return { x: x, y: y, w: g.cxEnd[x1] - x, h: g.cyEnd[y1] - y };
   }
   function cross(grp, r, color, sw) {
     el('path', { d: 'M' + r.x + ' ' + r.y + 'L' + (r.x + r.w) + ' ' + (r.y + r.h) + 'M' + (r.x + r.w) + ' ' + r.y + 'L' + r.x + ' ' + (r.y + r.h), stroke: color, 'stroke-width': sw, fill: 'none' }, grp);
@@ -198,7 +202,9 @@
         return;
       }
       if (b.type === 'band') {
-        var by = g.cy[b.y], bh = g.cy[b.y + b.h - 1] + g.rowH - by;
+        var by0 = Math.max(0, Math.min(g.cy.length - 1, b.y));
+        var by1 = Math.max(by0, Math.min(g.cy.length - 1, b.y + b.h - 1));
+        var by = g.cy[by0], bh = g.cyEnd[by1] - by;
         el('rect', { x: 0, y: by, width: W, height: bh, fill: block ? NEUTRAL.blockBand : NEUTRAL.band }, grp);
         return;
       }
@@ -262,19 +268,51 @@
     var ab = d.ab, s = d.spec, k = ab.w / 595, inner = d.res.inner;
     var gut = Math.max(0, window.GridEngine.toPt(+s.gutter || 0, s.unit)) / k;
     var ix = inner.x / k, iy = inner.y / k, iw = inner.w / k, ih = inner.h / k;
-    var C = hasCols(s.type) ? s.columns : 4, R;
-    C = Math.max(2, Math.min(12, C));
-    var colW = (iw - gut * (C - 1)) / C;
-    if (colW <= 4) { gut = 0; colW = iw / C; }
-    if (hasRows(s.type)) R = s.rows;
-    else R = Math.round((ih + gut) / (colW + gut));
-    R = Math.max(4, Math.min(12, R));
-    var rowH = (ih - gut * (R - 1)) / R;
-    if (rowH <= 4) { rowH = ih / R; }
-    var cx = [], cy = [], i;
-    for (i = 0; i < C; i++) cx.push(ix + i * (colW + gut));
-    for (i = 0; i < R; i++) cy.push(iy + i * (rowH + gut));
-    return { cx: cx, cy: cy, colW: colW, rowH: rowH, inner: { x: ix, y: iy, w: iw, h: ih }, k: k, H: ab.h / k };
+    var cx = [], cxEnd = [], cy = [], cyEnd = [], i, C, R, colW, rowH;
+    var PHI = 0.61803398875;
+
+    if (s.type === 'thirds') {
+      for (i = 0; i < 3; i++) {
+        cx.push(ix + iw * i / 3); cxEnd.push(ix + iw * (i + 1) / 3);
+        cy.push(iy + ih * i / 3); cyEnd.push(iy + ih * (i + 1) / 3);
+      }
+      colW = iw / 3; rowH = ih / 3;
+    } else if (s.type === 'phi') {
+      var px = [ix, ix + iw * (1 - PHI), ix + iw * PHI, ix + iw];
+      var py = [iy, iy + ih * (1 - PHI), iy + ih * PHI, iy + ih];
+      for (i = 0; i < 3; i++) {
+        cx.push(px[i]); cxEnd.push(px[i + 1]);
+        cy.push(py[i]); cyEnd.push(py[i + 1]);
+      }
+      colW = iw / 3; rowH = ih / 3;
+    } else if (s.type === 'center') {
+      for (i = 0; i < 2; i++) {
+        cx.push(ix + iw * i / 2); cxEnd.push(ix + iw * (i + 1) / 2);
+        cy.push(iy + ih * i / 2); cyEnd.push(iy + ih * (i + 1) / 2);
+      }
+      colW = iw / 2; rowH = ih / 2;
+    } else {
+      C = hasCols(s.type) ? s.columns : 4;
+      C = Math.max(2, Math.min(12, C));
+      colW = (iw - gut * (C - 1)) / C;
+      var gx = gut;
+      if (colW <= 4) { gx = 0; colW = iw / C; }
+      for (i = 0; i < C; i++) {
+        var sx = ix + i * (colW + gx);
+        cx.push(sx); cxEnd.push(sx + colW);
+      }
+      if (hasRows(s.type)) R = s.rows;
+      else R = Math.round((ih + gut) / (colW + gut));
+      R = Math.max(2, Math.min(12, R));
+      rowH = (ih - gut * (R - 1)) / R;
+      var gy = gut;
+      if (rowH <= 4) { gy = 0; rowH = ih / R; }
+      for (i = 0; i < R; i++) {
+        var sy = iy + i * (rowH + gy);
+        cy.push(sy); cyEnd.push(sy + rowH);
+      }
+    }
+    return { cx: cx, cxEnd: cxEnd, cy: cy, cyEnd: cyEnd, colW: colW, rowH: rowH, inner: { x: ix, y: iy, w: iw, h: ih }, k: k, H: ab.h / k };
   }
 
   function newSet(g, opts) {
@@ -377,7 +415,7 @@
         }, function () {});
       }
     }
-    var g = moduleGrid(last), key = g.cx.length + 'x' + g.cy.length;
+    var g = moduleGrid(last), key = (last.spec && last.spec.type || '') + ':' + g.cx.length + 'x' + g.cy.length;
     if (key !== gridKey || !A.sets.length) {
       var prevText = activeText();
       if (prevText) TEXT = prevText;
@@ -408,7 +446,9 @@
         return;
       }
       if (b.type === 'band') {
-        var by = g.cy[b.y], bh = g.cy[b.y + b.h - 1] + g.rowH - by;
+        var by0 = Math.max(0, Math.min(g.cy.length - 1, b.y));
+        var by1 = Math.max(by0, Math.min(g.cy.length - 1, b.y + b.h - 1));
+        var by = g.cy[by0], bh = g.cyEnd[by1] - by;
         items.push({ kind: 'rect', name: 'Dai mau', x: 0, y: s(by), w: s(vW), h: s(bh), fill: block ? NEUTRAL.blockBand : NEUTRAL.band });
         return;
       }
@@ -506,7 +546,7 @@
     };
   }
 
-  window.LayoutAuto = { buildArtboardJob: buildArtboardJob };
+  window.LayoutAuto = { buildArtboardJob: buildArtboardJob, moduleGrid: moduleGrid, rectOf: rectOf };
 
   function sameCustomText(a, b) {
     if (!a || !b) return false;
