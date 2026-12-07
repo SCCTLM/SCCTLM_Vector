@@ -134,8 +134,10 @@ function loadEngine(doc) {
     app: {
       documents: doc ? [doc] : [],
       activeDocument: doc || null,
+      userInteractionLevel: 'DISPLAYALERTS',
       redraw() {}
     },
+    UserInteractionLevel: { DISPLAYALERTS: 'DISPLAYALERTS', DONTDISPLAYALERTS: 'DONTDISPLAYALERTS' },
     ElementPlacement: { PLACEAFTER: 1, PLACEBEFORE: 2, INSIDE: 3 }
   };
   vm.createContext(ctx);
@@ -378,4 +380,29 @@ test('outer page clip wrapping only a kept photo crop is released using inner cl
   assert.strictEqual(res.done.clip, 1); // outerPageClip released; innerCrop kept!
   assert.strictEqual(res.done.frames, 1);
   assert.deepStrictEqual(layer.pageItems.map((i) => i.name), ['photoCrop']);
+});
+
+test('suppresses Illustrator modal alerts during PlacedItem.embed() and restores userInteractionLevel', () => {
+  const observed = [];
+  const vec = makePath({ filled: true, name: 'v1' });
+  const placed = makeBase('PlacedItem', {
+    name: 'reinterpreted.pdf',
+    embed() {
+      observed.push(eng.ctx.app.userInteractionLevel);
+      const parent = this.parent;
+      const idx = parent.pageItems.indexOf(this);
+      const g = makeGroup({ name: 'embedded' }, [vec]);
+      g.parent = parent;
+      parent.pageItems.splice(idx, 1, g);
+      this.parent = null;
+    }
+  });
+  const layer = makeLayer([placed]);
+  const doc = { selection: [placed], layers: [layer] };
+  const eng = loadEngine(doc);
+
+  const res = eng.run({ scope: 'sel' });
+  assert.strictEqual(res.ok, true, res.error);
+  assert.deepStrictEqual(observed, ['DONTDISPLAYALERTS']);
+  assert.strictEqual(eng.ctx.app.userInteractionLevel, 'DISPLAYALERTS');
 });

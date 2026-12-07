@@ -358,7 +358,20 @@ function pdfUnpackClean(jobJson) {
     if (!items) return JSON.stringify({ ok: false, code: "nosel" });
     var done = { embed: 0, clip: 0, groups: 0, frames: 0, skipped: 0 };
 
-    if (st.embed) items = puEmbedTree(items, done);
+    if (st.embed) {
+      var prevUI = null;
+      try {
+        prevUI = app.userInteractionLevel;
+        app.userInteractionLevel = UserInteractionLevel.DONTDISPLAYALERTS;
+      } catch (ignore) { prevUI = null; }
+      try {
+        items = puEmbedTree(items, done);
+      } finally {
+        if (prevUI !== null) {
+          try { app.userInteractionLevel = prevUI; } catch (ignore) {}
+        }
+      }
+    }
 
     var kept = scope === "sel" ? [] : null;
     puClean(items, st, done, kept);
