@@ -230,6 +230,128 @@ function puEmbedTree(items, done) {
   return out;
 }
 
+function puSampleCubic(p0, c1, c2, p3, out) {
+  for (var s = 1; s <= 4; s++) {
+    var t = s / 4, mt = 1 - t;
+    var x = mt * mt * mt * p0[0] + 3 * mt * mt * t * c1[0] + 3 * mt * t * t * c2[0] + t * t * t * p3[0];
+    var y = mt * mt * mt * p0[1] + 3 * mt * mt * t * c1[1] + 3 * mt * t * t * c2[1] + t * t * t * p3[1];
+    out.push([x, y]);
+  }
+}
+
+function puPathPoly(p) {
+  var pts = p.pathPoints, n = pts.length, poly = [];
+  if (n < 3) return poly;
+  for (var i = 0; i < n; i++) {
+    var a = pts[i], b = pts[(i + 1) % n];
+    var an = a.anchor, bn = b.anchor, r = a.rightDirection, l = b.leftDirection;
+    var curved = Math.abs(r[0] - an[0]) > 0.01 || Math.abs(r[1] - an[1]) > 0.01 ||
+                 Math.abs(l[0] - bn[0]) > 0.01 || Math.abs(l[1] - bn[1]) > 0.01;
+    if (curved) puSampleCubic(an, r, l, bn, poly);
+    else poly.push([bn[0], bn[1]]);
+  }
+  return poly;
+}
+
+function puPointInPoly(pt, poly) {
+  var n = poly.length;
+  if (n < 3) return false;
+  var x = pt[0], y = pt[1], inside = false;
+  for (var i = 0, j = n - 1; i < n; j = i++) {
+    var xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+    if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+  }
+  return inside;
+}
+
+function puMoveIntoCompound(path, cp) {
+  try { path.move(cp, ElementPlacement.PLACEATEND); }
+  catch (e) { path.move(cp, ElementPlacement.INSIDE); }
+  try { path.evenodd = true; } catch (ignore) {}
+}
+
+function puSplitCompound(cp) {
+  var paths = [], n, i, j;
+  try {
+    n = cp.pathItems.length;
+    if (n <= 1) return null;
+    for (i = 0; i < n; i++) {
+      if (puSkip(cp.pathItems[i])) return null;
+      paths.push(cp.pathItems[i]);
+    }
+  } catch (e) { return null; }
+
+  var parent = cp.parent;
+  if (!parent || !parent.compoundPathItems) return null;
+
+  var boxes = [], areas = [], polys = [], samples = [];
+  for (i = 0; i < n; i++) {
+    var b;
+    try { b = paths[i].geometricBounds; } catch (e) { return null; }
+    boxes.push(b);
+    areas.push(Math.max(0, b[2] - b[0]) * Math.max(0, b[1] - b[3]));
+    var poly = [];
+    try { poly = puPathPoly(paths[i]); } catch (e) {}
+    polys.push(poly);
+    var pt = null;
+    try {
+      if (paths[i].pathPoints.length) pt = paths[i].pathPoints[0].anchor;
+    } catch (e) {}
+    samples.push(pt || [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]);
+  }
+
+  var parentOf = [];
+  for (i = 0; i < n; i++) {
+    var best = -1, bestArea = 1e30, bi = boxes[i], ai = areas[i], ptI = samples[i];
+    for (j = 0; j < n; j++) {
+      if (i === j || areas[j] <= ai + 0.01) continue;
+      var bj = boxes[j];
+      if (bi[0] < bj[0] - PU_EPS || bi[1] > bj[1] + PU_EPS || bi[2] > bj[2] + PU_EPS || bi[3] < bj[3] - PU_EPS) continue;
+      if (polys[j].length >= 3 && puPointInPoly(ptI, polys[j]) && areas[j] < bestArea) {
+        best = j;
+        bestArea = areas[j];
+      }
+    }
+    parentOf.push(best);
+  }
+
+  var rootIds = [], groups = {};
+  for (i = 0; i < n; i++) {
+    var r = i, guard = 0;
+    while (parentOf[r] !== -1 && guard++ < n) r = parentOf[r];
+    if (!groups[r]) { groups[r] = []; rootIds.push(r); }
+    groups[r].push(paths[i]);
+  }
+  if (rootIds.length <= 1) return null;
+
+  var cpOpacity = 100, cpBlend = null;
+  try { cpOpacity = cp.opacity; cpBlend = cp.blendingMode; } catch (ignore) {}
+
+  var created = [];
+  for (i = 0; i < rootIds.length; i++) {
+    var grp = groups[rootIds[i]];
+    if (grp.length === 1) {
+      try {
+        grp[0].move(cp, ElementPlacement.PLACEBEFORE);
+        if (cpOpacity < 100) try { grp[0].opacity = cpOpacity; } catch (ignore) {}
+        if (cpBlend !== null) try { grp[0].blendingMode = cpBlend; } catch (ignore) {}
+        created.push(grp[0]);
+      } catch (e) {}
+    } else {
+      try {
+        var newCp = parent.compoundPathItems.add();
+        newCp.move(cp, ElementPlacement.PLACEBEFORE);
+        for (j = 0; j < grp.length; j++) puMoveIntoCompound(grp[j], newCp);
+        if (cpOpacity < 100) try { newCp.opacity = cpOpacity; } catch (ignore) {}
+        if (cpBlend !== null) try { newCp.blendingMode = cpBlend; } catch (ignore) {}
+        created.push(newCp);
+      } catch (e) {}
+    }
+  }
+  try { if (cp.pathItems.length === 0) cp.remove(); } catch (ignore) {}
+  return created;
+}
+
 function puClean(items, st, done, kept) {
   for (var i = items.length - 1; i >= 0; i--) {
     var it = items[i];
@@ -300,6 +422,16 @@ function puClean(items, st, done, kept) {
       } catch (e) {
         done.skipped++;
       }
+    } else if (t === "CompoundPathItem" && st.ungroup) {
+      var split = puSplitCompound(it);
+      if (split && split.length) {
+        done.split++;
+        if (kept) {
+          for (var sp = 0; sp < split.length; sp++) kept.push(split[sp]);
+        }
+      } else if (kept) {
+        kept.push(it);
+      }
     } else if (kept) {
       kept.push(it);
     }
@@ -356,7 +488,7 @@ function pdfUnpackClean(jobJson) {
     };
     var items = puScopeItems(doc, scope);
     if (!items) return JSON.stringify({ ok: false, code: "nosel" });
-    var done = { embed: 0, clip: 0, groups: 0, frames: 0, skipped: 0 };
+    var done = { embed: 0, clip: 0, groups: 0, split: 0, frames: 0, skipped: 0 };
 
     if (st.embed) {
       var prevUI = null;
