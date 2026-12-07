@@ -67,8 +67,9 @@ button.lnl-icon-btn.se-help-btn { font-size: var(--fs-sm); font-weight: var(--fw
   background: var(--field); color: var(--fg); font-size: var(--fs-sm);
 }
 
-.se-actions button.se-restore { flex: 0 0 auto; width: auto; padding: 0 14px; }
-.se-actions button.se-apply { flex: 1 1 auto; gap: 7px; }
+.se-actions button.se-restore { flex: 0 0 auto; width: auto; padding: 0 10px; font-size: var(--fs-sm); }
+.se-actions button.se-apply { flex: 0 0 auto; width: auto; padding: 0 10px; gap: 4px; font-size: var(--fs-sm); }
+.se-actions button.se-icon-make { flex: 1 1 auto; gap: 6px; font-weight: var(--fw-bold); }
 .se-actions button:disabled { opacity: .45; cursor: default; }
 .se-apply kbd {
   font: inherit; font-size: var(--fs-xs); font-weight: var(--fw-strong); padding: 1px 5px; border-radius: 4px;

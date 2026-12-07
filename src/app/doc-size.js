@@ -84,16 +84,22 @@
     });
 
     if (btnPortrait && btnLandscape && btnSquare) {
-      if (uniform) {
-        var orient = artboardOrientation(sizes[0].widthPt, sizes[0].heightPt);
-        btnPortrait.classList.toggle('on', orient === 'portrait');
-        btnLandscape.classList.toggle('on', orient === 'landscape');
-        btnSquare.classList.toggle('on', orient === 'square');
-      } else {
-        btnPortrait.classList.remove('on');
-        btnLandscape.classList.remove('on');
-        btnSquare.classList.remove('on');
+      var commonOrient = null;
+      if (complete && sizes.length > 0) {
+        commonOrient = artboardOrientation(sizes[0].widthPt, sizes[0].heightPt);
+        for (var m = 1; m < sizes.length; m++) {
+          if (artboardOrientation(sizes[m].widthPt, sizes[m].heightPt) !== commonOrient) {
+            commonOrient = null;
+            break;
+          }
+        }
+        if (commonOrient === 'portrait' || commonOrient === 'landscape') {
+          var longS = Math.max(sizes[0].widthPt, sizes[0].heightPt);
+          var shortS = Math.min(sizes[0].widthPt, sizes[0].heightPt);
+          if (shortS > 0 && longS / shortS > 1.05) lastRatio = longS / shortS;
+        }
       }
+      applyOrientClasses(commonOrient);
     }
 
     syncButtons();
@@ -213,32 +219,57 @@
     run({ widthPt: wPt, heightPt: hPt }, 'Đã đổi kích thước ');
   }
 
+  var lastRatio = 4 / 3;
+
+  function applyOrientClasses(orient) {
+    var map = [['orient-portrait', 'portrait'], ['orient-landscape', 'landscape'], ['orient-square', 'square']];
+    for (var i = 0; i < map.length; i++) {
+      var btn = $(map[i][0]);
+      if (!btn) continue;
+      var on = orient === map[i][1];
+      btn.classList.toggle('on', on);
+      btn.setAttribute('aria-pressed', String(on));
+    }
+  }
+
   function setOrientation(targetOrient) {
     var data = getScopeSizes();
     var sizes = data.sizes;
     if (!sizes.length) return;
+    var allMatch = true;
+    var allOpposite = true;
+    for (var i = 0; i < sizes.length; i++) {
+      var o = artboardOrientation(sizes[i].widthPt, sizes[i].heightPt);
+      if (o !== targetOrient) allMatch = false;
+      if ((targetOrient === 'portrait' && o !== 'landscape') ||
+          (targetOrient === 'landscape' && o !== 'portrait') ||
+          targetOrient === 'square') {
+        allOpposite = false;
+      }
+    }
+    if (allMatch) { applyOrientClasses(targetOrient); return; }
+    if (!busy) applyOrientClasses(targetOrient);
+
     var s = sizes[0];
     var currentOrient = artboardOrientation(s.widthPt, s.heightPt);
-    if (currentOrient === targetOrient) return;
-
     if (targetOrient === 'square') {
       var side = Math.max(s.widthPt, s.heightPt);
       run({ widthPt: side, heightPt: side }, 'Đã đổi khổ vuông ');
     } else if (targetOrient === 'portrait') {
-      if (currentOrient === 'landscape') {
+      if (allOpposite) {
         run({ swap: true }, 'Đã đổi khổ dọc ');
       } else {
-        var minSide = Math.min(s.widthPt, s.heightPt);
-        var maxSide = Math.max(s.widthPt, s.heightPt);
-        run({ widthPt: minSide, heightPt: maxSide }, 'Đã đổi khổ dọc ');
+        var maxP = Math.max(s.widthPt, s.heightPt);
+        var minP = currentOrient === 'square' ? maxP / lastRatio : Math.min(s.widthPt, s.heightPt);
+        run({ widthPt: minP, heightPt: maxP }, 'Đã đổi khổ dọc ');
       }
     } else if (targetOrient === 'landscape') {
-      if (currentOrient === 'portrait') {
+      if (allOpposite) {
         run({ swap: true }, 'Đã đổi khổ ngang ');
       } else {
-        var minSide = Math.min(s.widthPt, s.heightPt);
-        var maxSide = Math.max(s.widthPt, s.heightPt);
-        run({ widthPt: maxSide, heightPt: minSide }, 'Đã đổi khổ ngang ');
+        var maxL = Math.max(s.widthPt, s.heightPt);
+        var minL = currentOrient === 'square' ? maxL / lastRatio : Math.min(s.widthPt, s.heightPt);
+        run({ widthPt: maxL, heightPt: minL }, 'Đã đổi khổ ngang ');
       }
     }
   }

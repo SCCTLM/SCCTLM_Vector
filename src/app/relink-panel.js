@@ -1,5 +1,4 @@
 
-
 (function (global) {
   'use strict';
 
@@ -37,12 +36,12 @@
   };
 
   var STORE = 'scctlm.relink.v1';
-
-  var prefs = { folder: '', recursive: true, anyExt: false, keepFrame: true, recent: [], autoSet: false };
-  try { var saved = JSON.parse(global.localStorage.getItem(STORE) || 'null'); if (saved) for (var k in saved) prefs[k] = saved[k]; } catch (e) {   }
-
+  var prefs = { folder: '', recursive: true, anyExt: false, keepFrame: true, recent: [], autoSet: false, searchMode: 'name' };
+  try { var saved = JSON.parse(global.localStorage.getItem(STORE) || 'null'); if (saved) for (var k in saved) prefs[k] = saved[k]; } catch (e) {}
   if (!prefs.autoSet) { if (prefs.folder) prefs.recent = [prefs.folder].concat(prefs.recent || []); prefs.folder = ''; prefs.autoSet = true; }
-  function savePrefs() { try { global.localStorage.setItem(STORE, JSON.stringify(prefs)); } catch (e) {   } }
+  if (!prefs.searchMode) prefs.searchMode = 'name';
+
+  function savePrefs() { try { global.localStorage.setItem(STORE, JSON.stringify(prefs)); } catch (e) {} }
   function remember(dir) {
     dir = String(dir || '').replace(/[\\\/]+$/, '');
     if (!dir) return;
@@ -50,44 +49,60 @@
     savePrefs();
   }
   function dirOf(p) { return String(p || '').replace(/[\\\/][^\\\/]*$/, ''); }
+  function baseOf(p) { return String(p || '').split(/[\\\/]/).pop() || ''; }
 
   var nodeOk = typeof require === 'function' && typeof process === 'object';
-  var winCache = {};
-  function winSearch(names) {
-    if (!nodeOk) return Promise.resolve({});
-    var ask = names.filter(function (n) { return n && !winCache.hasOwnProperty(n.toLowerCase()); });
-    if (!ask.length) return Promise.resolve(winCache);
-    return new Promise(function (resolve) {
-      var cp;
-      try { cp = require('child_process'); } catch (e) { resolve(winCache); return; }
+  var indexer = (nodeOk && global.RelinkIndexer) ? global.RelinkIndexer.createIndex() : null;
+  var indexReady = Promise.resolve();
 
-      var ps = [
-        '[Console]::OutputEncoding=[Text.Encoding]::UTF8',
-        '$n=ConvertFrom-Json $env:SCCTLM_RL_NAMES',
-        '$c=New-Object -ComObject ADODB.Connection',
-        '$c.Open("Provider=Search.CollatorDSO;Extended Properties=\'Application=Windows\';")',
-        '$o=@{}',
-        'foreach($x in $n){$q=$x.Replace("\'","\'\'");$rs=$c.Execute("SELECT TOP 20 System.ItemPathDisplay FROM SystemIndex WHERE System.FileName = \'$q\'");$l=@();while(-not $rs.EOF){$l+=[string]$rs.Fields.Item(0).Value;$rs.MoveNext()};$o[$x]=$l}',
-        '$o|ConvertTo-Json -Compress -Depth 3'
-      ].join(';');
-      var env = {}; for (var k in process.env) env[k] = process.env[k];
-      env.SCCTLM_RL_NAMES = JSON.stringify(ask);
-      cp.execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', ps],
-        { env: env, windowsHide: true, timeout: 20000, maxBuffer: 4 * 1024 * 1024 }, function (err, out) {
-          var res = {};
-          try { res = JSON.parse(String(out || '').replace(/^﻿/, '').trim() || '{}'); } catch (e) { res = {}; }
-          ask.forEach(function (n) {
-            var l = res[n]; if (typeof l === 'string') l = [l];
-            winCache[n.toLowerCase()] = (l || []).filter(function (p) { return p && !/\\\$Recycle\.Bin\\/i.test(p); });
-          });
-          resolve(winCache);
-        });
+  function formatCount(n) {
+    if (n >= 1000) return (n / 1000).toFixed(n >= 10000 ? 0 : 1) + 'k';
+    return String(n);
+  }
+
+  function updateIndexInfo(text, busy) {
+    var info = $('rl-index-info');
+    var btn = $('rl-reindex');
+    if (info) info.textContent = text;
+    if (btn) btn.disabled = !!busy;
+  }
+
+  function triggerWholeIndex(fresh) {
+    if (!indexer) return Promise.resolve(0);
+    updateIndexInfo('Đang đánh chỉ mục ổ đĩa…', true);
+    return indexer.buildWholeIndex({
+      fresh: !!fresh,
+      onProgress: function (p) {
+        updateIndexInfo('Đang quét: ' + formatCount(p.files) + ' file…', !p.done);
+      }
+    }).then(function (count) {
+      updateIndexInfo('Chỉ mục: ' + formatCount(count) + ' file (tức thì)', false);
+      if (state.items.length) {
+        applyIndexMatches();
+        render();
+        report();
+      }
+      if ($('rl-search') && $('rl-search').value.trim()) renderLiveSearch();
+      return count;
     });
+  }
+
+  if (indexer) {
+    indexReady = indexer.loadCache().then(function (loaded) {
+      if (loaded) {
+        updateIndexInfo('Chỉ mục: ' + formatCount(indexer.size()) + ' file (cache)', false);
+        var age = Date.now() - (indexer.meta.ts || 0);
+        if (age > 6 * 3600 * 1000) triggerWholeIndex(false);
+      } else {
+        triggerWholeIndex(false);
+      }
+    });
+  } else {
+    updateIndexInfo('Chỉ mục: chỉ hoạt động trong Illustrator', true);
   }
 
   if (!host.embed) host.embed = function () { return Promise.resolve({ ok: false, offline: true }); };
   var state = { linked: null, docKey: null, docName: '', docFolder: '', items: [], scanned: 0, truncated: false, busy: false, selected: -1, offline: false, hasDoc: true };
-
   var edits = {};
   function editOf(it) { var key = it.index + '|' + it.name; return edits[key] || (edits[key] = {}); }
 
@@ -119,11 +134,18 @@
   function failText(f) {
     return (f.name ? f.name + ': ' : '') + (CODES[f.code] || f.error || 'lỗi') + ((f.code === 'relink-failed' || f.code === 'embed-failed') && f.error ? ' (' + f.error + ')' : '');
   }
-
   function status(msg, kind) { var el = $('rl-status'); el.textContent = msg || ''; el.className = 'rl-status' + (kind ? ' ' + kind : ''); }
 
-  var VIA = { folder: 'Tìm được', drive: 'Ổ khác', nearby: 'Cùng cấu trúc', doc: 'Cạnh file .ai', parent: 'Thư mục cha', recent: 'Thư mục cũ', windows: 'Toàn máy' };
-  var VIA_LONG = { folder: 'thư mục đã chọn', drive: 'đổi ổ đĩa', nearby: 'cùng cấu trúc thư mục', doc: 'cạnh file .ai', parent: 'thư mục cha', recent: 'thư mục dùng gần đây', windows: 'Windows Search' };
+  var VIA = {
+    folder: 'Thư mục chọn', drive: 'Ổ khác', nearby: 'Cùng cấu trúc', doc: 'Cạnh file .ai',
+    parent: 'Thư mục cha', recent: 'Thư mục cũ', index: 'Chỉ mục ổ đĩa', external: 'Everything',
+    sibling: 'Cùng thư mục', relpath: 'Cùng cấu trúc', windows: 'Toàn máy'
+  };
+  var VIA_LONG = {
+    folder: 'thư mục chọn', drive: 'ổ khác', nearby: 'cùng cấu trúc', doc: 'cạnh file .ai',
+    parent: 'thư mục cha', recent: 'thư mục gần đây', index: 'chỉ mục toàn ổ', external: 'Everything',
+    sibling: 'cùng thư mục (Premiere)', relpath: 'cùng cấu trúc (Premiere)', windows: 'Windows Search'
+  };
 
   function view(it) {
     var e = editOf(it);
@@ -131,17 +153,65 @@
     if (e.done) return { cls: 'done', chip: '✓ Đã link', target: target, row: 'is-done' };
     if (e.skipped) return { cls: '', chip: 'Bỏ qua', target: '', row: 'is-skipped' };
     if (!it.name) return { cls: 'warn', chip: 'Không rõ tên', target: target };
-    if (e.target) return { cls: 'ok', chip: 'Chọn tay', target: target };
+    if (e.target) return { cls: 'ok', chip: e.via ? (VIA[e.via] || 'Tự khớp') : 'Chọn tay', target: target };
     if (!target) return { cls: 'miss', chip: 'Không thấy', target: '' };
     if (it.guessed) return { cls: 'warn', chip: 'Cần kiểm tra', target: target };
-    if (it.matches > 1) return { cls: 'warn', chip: 'Trùng ' + it.matches, target: target };
+    if (it.matches > 1) {
+      var idx = (it._hitIdx || 0) + 1;
+      return { cls: 'warn is-multi', chip: 'Trùng ' + idx + '/' + it.matches, target: target, multi: true };
+    }
     if (it.extDiff) return { cls: 'ok', chip: 'Khác đuôi', target: target };
-    if (it.via === 'windows') return { cls: 'warn', chip: 'Toàn máy', target: target };
+    if (it.via === 'index' || it.via === 'windows') return { cls: 'ok', chip: VIA[it.via], target: target };
     return { cls: 'ok', chip: VIA[it.via] || 'Tìm được', target: target };
   }
 
   function linkable() {
     return state.items.filter(function (it) { var e = editOf(it); return !e.done && !e.skipped && (e.target || it.target); });
+  }
+
+  function applyIndexMatches() {
+    if (!indexer || !state.items.length) return;
+    var matches = indexer.matchMissing(state.items, {
+      folder: prefs.folder,
+      docFolder: state.docFolder,
+      recent: prefs.recent || [],
+      recursive: prefs.recursive,
+      anyExt: prefs.anyExt
+    });
+    for (var i = 0; i < state.items.length; i++) {
+      var it = state.items[i], m = matches[i];
+      if (!m || !m.target) continue;
+      if (editOf(it).target) continue;
+      it.target = m.target;
+      it.hits = m.hits;
+      it.matches = m.hits.length;
+      it._hitIdx = 0;
+      it.via = m.via;
+      it.extDiff = m.extDiff;
+    }
+  }
+
+  function cascadeFrom(linkedItem, targetPath) {
+    if (!indexer || !targetPath) return 0;
+    var unresolved = state.items.filter(function (other) {
+      if (other === linkedItem) return false;
+      var oe = editOf(other);
+      return !oe.done && !oe.skipped && !oe.target && (!other.target || other.via === 'index' || other.via === 'windows');
+    });
+    if (!unresolved.length) return 0;
+    var res = indexer.cascadeMatch(linkedItem ? linkedItem.oldPath : '', targetPath, unresolved, {
+      anyExt: prefs.anyExt,
+      recursive: prefs.recursive
+    });
+    for (var i = 0; i < res.matched.length; i++) {
+      var m = res.matched[i];
+      var oe = editOf(m.item);
+      oe.target = m.target;
+      oe.via = m.via;
+      m.item.extDiff = m.extDiff;
+      m.item.via = m.via;
+    }
+    return res.count;
   }
 
   var ICON_FOLDER = '<svg class="lu" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="folder"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></svg>';
@@ -178,19 +248,19 @@
     } else {
       list.innerHTML = state.items.map(function (it, i) {
         var v = view(it), e = editOf(it);
-
         var path = v.target ? '<i>→</i><span class="rl-path-txt"><bdi>' + esc(relPath(v.target)) + '</bdi></span>'
           : (it.oldPath ? '<i>cũ</i><span class="rl-path-txt"><bdi>' + esc(it.oldPath) + '</bdi></span>' : '');
         var acts = e.done ? '' :
-          '<button type="button" class="rl-act" data-act="pick" title="Chọn file thay thế">' + ICON_FOLDER + '</button>' +
+          '<button type="button" class="rl-act" data-act="pick" title="Chọn file thay thế (tự khớp luôn các file cùng thư mục)">' + ICON_FOLDER + '</button>' +
           (e.skipped
             ? '<button type="button" class="rl-act" data-act="unskip" title="Không bỏ qua nữa">' + ICON_UNDO + '</button>'
             : '<button type="button" class="rl-act" data-act="skip" title="Bỏ qua ảnh này">' + ICON_SKIP + '</button>');
+        var chipAttr = v.multi ? ' data-act="cycle" title="Bấm để chuyển qua các file trùng tên khác"' : '';
         return '<div class="rl-row ' + (v.row || '') + (i === state.selected ? ' is-selected' : '') + '" role="option" data-i="' + i + '"' +
           ' title="' + esc(it.oldPath || it.name) + '">' +
           '<span class="rl-ext">' + esc(extOf(it.name)) + '</span>' +
           '<span class="rl-name">' + esc(it.name || '(không rõ tên)') + '</span>' +
-          '<span class="rl-chip ' + v.cls + '">' + esc(v.chip) + '</span>' +
+          '<span class="rl-chip ' + v.cls + '"' + chipAttr + '>' + esc(v.chip) + '</span>' +
           '<span class="rl-path">' + path + '</span>' +
           '<span class="rl-actions">' + acts + '</span>' +
           '</div>';
@@ -211,11 +281,38 @@
     $('rl-embed-all').classList.toggle('is-armed', armed && !embBusy);
   }
 
+  function renderLiveSearch() {
+    var box = $('rl-live-results');
+    var input = $('rl-search');
+    if (!box || !input || !indexer) return;
+    var q = input.value.trim();
+    if (!q) { box.hidden = true; box.innerHTML = ''; return; }
+    var hits = indexer.searchLive(q, prefs.searchMode, 25);
+    if (!hits.length) {
+      box.hidden = false;
+      box.innerHTML = '<div class="rl-live-item"><span>Không thấy file khớp “' + esc(q) + '”.</span></div>';
+      return;
+    }
+    box.hidden = false;
+    box.innerHTML = hits.map(function (h) {
+      return '<button type="button" class="rl-live-item" data-path="' + esc(h.path) + '" title="Gán file này cho ảnh đang chọn và tự khớp ảnh cùng thư mục">' +
+        '<b>' + esc(h.name) + '</b><span>' + esc(h.dir) + '</span></button>';
+    }).join('');
+  }
+
   function scan(quiet) {
     if (state.busy) return Promise.resolve();
     state.busy = 'scan'; render();
     if (!quiet) status('Đang quét…');
-    return host.scan({ folder: prefs.folder, recursive: prefs.recursive, anyExt: prefs.anyExt, fresh: !quiet, auto: true, recent: prefs.recent || [] }).then(function (res) {
+    return host.scan({
+      collectOnly: !!indexer,
+      folder: prefs.folder,
+      recursive: prefs.recursive,
+      anyExt: prefs.anyExt,
+      fresh: !quiet,
+      auto: !indexer,
+      recent: prefs.recent || []
+    }).then(function (res) {
       state.busy = false;
       if (!res || res.offline) { state.offline = true; state.items = []; render(); status(''); return; }
       state.offline = false;
@@ -230,23 +327,49 @@
       state.scanned = res.scanned || 0;
       state.truncated = !!res.truncated;
       render();
-      if (!state.hasDoc) { status(''); return; }
-      if (!state.items.length) { status(''); return; }
-      if (res.code === 'bad-folder') { status(CODES['bad-folder'] + ' Vẫn tự tìm ở nơi khác.', 'err'); }
-      else report(res);
+      if (!state.hasDoc || !state.items.length) { status(''); return; }
 
-      var left = state.items.filter(function (it) { return !it.target && it.name && !editOf(it).target; });
-      if (left.length && nodeOk) {
-        var key = state.docKey;
-        return winSearch(left.map(function (it) { return it.name; })).then(function (cache) {
-          if (state.docKey !== key) return;
-          left.forEach(function (it) {
-            var hits = (cache[it.name.toLowerCase()] || []).filter(function (p) { return p.toLowerCase() !== String(it.oldPath).toLowerCase(); });
-            if (hits.length) { it.target = hits[0]; it.matches = hits.length; it.via = 'windows'; }
-          });
-          render(); report(res);
-        });
+      if (!indexer) {
+        if (res.code === 'bad-folder') status(CODES['bad-folder'] + ' Vẫn tự tìm ở nơi khác.', 'err');
+        else report(res);
+        return;
       }
+
+      var key = state.docKey;
+      var prep = indexReady.then(function () {
+        var tasks = [];
+        if (prefs.folder) tasks.push(indexer.indexDirectory(prefs.folder, { recursive: prefs.recursive, respectSkip: false, maxFiles: 80000 }));
+        if (state.docFolder) tasks.push(indexer.indexDirectory(state.docFolder, { recursive: true, respectSkip: true, maxFiles: 30000 }));
+        return Promise.all(tasks);
+      });
+
+      return prep.then(function () {
+        if (state.docKey !== key) return;
+        applyIndexMatches();
+        render();
+        report(res);
+
+        // Tier 0 fallback (Everything es.exe / mdfind) for any remaining unmatched items
+        var left = state.items.filter(function (it) { return !it.target && it.name && !editOf(it).target; });
+        if (!left.length) return;
+        return Promise.all(left.map(function (it) {
+          return indexer.queryExternalSearch(it.name, 15).then(function (hits) {
+            if (state.docKey !== key || !hits.length) return;
+            var filtered = hits.filter(function (p) { return p.toLowerCase() !== String(it.oldPath || '').toLowerCase(); });
+            if (filtered.length) {
+              it.target = filtered[0];
+              it.hits = filtered;
+              it.matches = filtered.length;
+              it._hitIdx = 0;
+              it.via = 'external';
+            }
+          });
+        })).then(function () {
+          if (state.docKey !== key) return;
+          render();
+          report(res);
+        });
+      });
     }, function (err) {
       state.busy = false; render();
       status('Lỗi: ' + (err && err.message || err), 'err');
@@ -258,11 +381,15 @@
   function report(res) {
     if (holdStatus) return;
     var n = state.items.length, by = {}, found = 0;
-    state.items.forEach(function (it) { if (it.target) { found++; by[it.via || 'folder'] = (by[it.via || 'folder'] || 0) + 1; } });
+    state.items.forEach(function (it) {
+      var e = editOf(it);
+      var t = e.target || it.target;
+      if (t) { found++; var v = e.via || it.via || 'folder'; by[v] = (by[v] || 0) + 1; }
+    });
     var parts = Object.keys(by).map(function (v) { return by[v] + ' ' + (VIA_LONG[v] || v); });
-    var msg = 'Tự tìm được ' + found + '/' + n + (parts.length ? ': ' + parts.join(', ') : '') + '.';
-    if (found < n) msg += ' Còn ' + (n - found) + ' ảnh: chọn thêm thư mục hoặc bấm icon thư mục ở từng dòng.';
-    if (state.truncated || (res && res.autoTruncated)) msg += ' (Có thư mục quá lớn, chỉ đọc một phần.)';
+    var msg = 'Tìm được ' + found + '/' + n + (parts.length ? ': ' + parts.join(', ') : '') + '.';
+    if (found < n) msg += ' Chọn 1 file bằng icon thư mục hoặc ô tìm nhanh để tự khớp các file cùng thư mục.';
+    if (state.truncated || (res && res.autoTruncated)) msg += ' (Có thư mục quá lớn.)';
     status(msg, found === n ? 'ok' : '');
   }
 
@@ -278,14 +405,20 @@
       if (!res || !res.ok) { render(); status(msgOf(res, 'Không link được.'), 'err'); if (res && res.code === 'doc-changed') scanAgain(); return; }
       var done = res.done || [], failed = res.failed || [];
       if (state.linked != null) state.linked += done.length;
+      var cascaded = 0;
       state.items.forEach(function (it) {
         if (done.indexOf(it.index) < 0) return;
         var e = editOf(it); e.done = true;
-        if (e.target || it.target) remember(dirOf(e.target || it.target));
+        var chosen = e.target || it.target;
+        if (chosen) {
+          remember(dirOf(chosen));
+          cascaded += cascadeFrom(it, chosen);
+        }
       });
       render();
       var left = state.items.filter(function (it) { return !editOf(it).done; }).length;
-      status('Đã link lại ' + done.length + ' ảnh.' + (failed.length ? ' Lỗi ' + failed.length + ': ' + failed.map(failText).join('; ') + '.' : '') +
+      var extra = cascaded ? ' Tự khớp thêm ' + cascaded + ' ảnh cùng thư mục.' : '';
+      status('Đã link lại ' + done.length + ' ảnh.' + extra + (failed.length ? ' Lỗi ' + failed.length + ': ' + failed.map(failText).join('; ') + '.' : '') +
         (left ? ' Còn ' + left + ' ảnh chưa link.' : ' Xong hết.'), failed.length ? 'err' : 'ok');
     }, function (err) {
       state.busy = false; render(); status('Lỗi: ' + (err && err.message || err), 'err');
@@ -305,7 +438,6 @@
       if (!res.ok) { render(); status(msgOf(res, 'Không cắt link được.'), 'err'); if (res.code === 'doc-changed') scanAgain(); return; }
       if (res.linked != null) state.linked = res.linked;
       render();
-
       if ((res.done || []).length && state.items.length) { holdStatus = true; scanAgain().then(function () { holdStatus = false; }, function () { holdStatus = false; }); }
       var done = res.done || [], failed = res.failed || [], miss = res.missing || 0;
       if (!done.length && !failed.length && !miss) {
@@ -323,17 +455,33 @@
   $('rl-embed-sel').onclick = function () { disarm(); embed('sel'); };
   $('rl-embed-all').onclick = function () { embed('all'); };
 
+  function assignManualTarget(it, idx, chosenPath) {
+    var e = editOf(it);
+    e.target = chosenPath;
+    e.via = '';
+    e.skipped = false;
+    remember(dirOf(chosenPath));
+    var sibCount = cascadeFrom(it, chosenPath);
+    render();
+    status('Dòng ' + (idx + 1) + ': dùng ' + baseOf(chosenPath) + (sibCount ? ' · Tự khớp thêm ' + sibCount + ' ảnh cùng thư mục!' : ''), sibCount ? 'ok' : '');
+  }
+
   $('rl-list').addEventListener('click', function (ev) {
     var row = ev.target.closest('.rl-row'); if (!row) return;
     var i = Number(row.getAttribute('data-i')), it = state.items[i]; if (!it) return;
-    var act = ev.target.closest('.rl-act'), e = editOf(it);
+    var act = ev.target.closest('[data-act]'), e = editOf(it);
     if (act) {
       var a = act.getAttribute('data-act');
       if (a === 'skip') { e.skipped = true; render(); }
       else if (a === 'unskip') { e.skipped = false; render(); }
-      else if (a === 'pick') {
-        host.pickFile(it.name || 'ảnh này', prefs.folder).then(function (p) {
-          if (p) { e.target = p; e.skipped = false; remember(dirOf(p)); render(); status('Dòng ' + (i + 1) + ': dùng ' + p.split(/[\\\/]/).pop()); }
+      else if (a === 'cycle' && it.hits && it.hits.length > 1) {
+        it._hitIdx = ((it._hitIdx || 0) + 1) % it.hits.length;
+        it.target = it.hits[it._hitIdx];
+        render();
+        status('Dòng ' + (i + 1) + ': ứng viên ' + (it._hitIdx + 1) + '/' + it.hits.length + ' — ' + it.target);
+      } else if (a === 'pick') {
+        host.pickFile(it.name || 'ảnh này', prefs.folder || state.docFolder).then(function (p) {
+          if (p) assignManualTarget(it, i, p);
         });
       }
       return;
@@ -343,6 +491,39 @@
       if (r && r.ok === false) status(msgOf(r, 'Không chọn được ảnh.'), 'err');
     });
   });
+
+  if ($('rl-search')) {
+    $('rl-search').addEventListener('input', renderLiveSearch);
+  }
+  if ($('rl-smode')) {
+    Array.prototype.forEach.call($('rl-smode').querySelectorAll('[data-sm]'), function (b) {
+      b.classList.toggle('on', b.getAttribute('data-sm') === prefs.searchMode);
+    });
+    $('rl-smode').addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-sm]'); if (!b) return;
+      prefs.searchMode = b.getAttribute('data-sm'); savePrefs();
+      Array.prototype.forEach.call($('rl-smode').querySelectorAll('[data-sm]'), function (x) {
+        x.classList.toggle('on', x === b);
+      });
+      renderLiveSearch();
+    });
+  }
+  if ($('rl-live-results')) {
+    $('rl-live-results').addEventListener('click', function (ev) {
+      var btn = ev.target.closest('.rl-live-item[data-path]'); if (!btn) return;
+      var p = btn.getAttribute('data-path');
+      var idx = state.selected >= 0 && state.items[state.selected] && !editOf(state.items[state.selected]).done
+        ? state.selected
+        : state.items.findIndex(function (it) { return !editOf(it).done && !editOf(it).skipped; });
+      if (idx < 0) { status('Không có ảnh mất link nào để gán.'); return; }
+      assignManualTarget(state.items[idx], idx, p);
+      $('rl-live-results').hidden = true;
+      if ($('rl-search')) $('rl-search').value = '';
+    });
+  }
+  if ($('rl-reindex')) {
+    $('rl-reindex').onclick = function () { triggerWholeIndex(true); };
+  }
 
   $('rl-browse').onclick = function () {
     host.pickFolder(prefs.folder || state.docFolder).then(function (p) {
@@ -385,7 +566,7 @@
   global.addEventListener('focus', peek);
   document.addEventListener('visibilitychange', peek);
 
-  global.RelinkPanel = { scan: scan, state: state };
+  global.RelinkPanel = { scan: scan, state: state, indexer: indexer };
   render();
   if (visible()) scan();
 }(window));

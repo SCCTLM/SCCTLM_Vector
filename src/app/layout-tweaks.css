@@ -184,7 +184,6 @@ body.has-pins .offset-preview-svg { max-height: 42px; }
 .se-icon-row .lnl-label { flex: 0 0 auto; margin: 0; white-space: nowrap; }
 .se-icon-row select { flex: 1 1 auto; min-width: 0; height: 26px; border-radius: 999px; padding: 0 8px;
   background: var(--field); color: var(--fg); border: 1px solid var(--line); font: inherit; font-size: var(--fs-sm); }
-.se-icon-row .se-icon-make { flex: 0 0 auto; width: auto; height: 26px; min-height: 0; padding: 0 12px; margin: 0; }
 
 #se-card .se-stage { height: 210px; padding-bottom: 0; border-radius: 8px; background: #1b1b1b; border: 1px solid rgba(255,255,255,.06); }
 
@@ -238,7 +237,7 @@ body #lg-card .lg-auto-style button.on, body #lg-card .sug .act { color: #151515
 body .ab2-chip.on small { opacity: .75; }
 body button.lnl-sample.on, body button.lnl-preset.on { background: rgba(255,255,255,.07); }
 body button.color-mode-btn.on, body button.color-mode-btn.on:hover:not(:disabled) { background: var(--select); color: #151515; border-color: transparent; }
-body button.orient-btn.on, body button.orient-btn.on:hover:not(:disabled) { color: var(--select); }
+body button.orient-btn.on, body button.orient-btn.on:hover:not(:disabled) { background: var(--select); color: #151515; border-color: transparent; }
 
 .logo-lab-card, .offset-lab-card, .align-card, .line-lab-card, .se-card, .ab2-card { display: flex; flex-direction: column; gap: 8px; }
 .logo-lab-card > *, .offset-lab-card > *, .align-card > *, .line-lab-card > *, .se-card > *, .ab2-card > * { margin-top: 0 !important; margin-bottom: 0 !important; flex: none; }

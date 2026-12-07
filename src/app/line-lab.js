@@ -1054,13 +1054,21 @@
     }
 
     if (state.tEdge) {
-      var E = layer('edge');
-      layRow(E.c, -P / 2, P, tc.edge, 31);
-      maskWithInk(E, 'destination-out');
-      blit(E);
+      if (ctx._isVectorRecorder) {
+        layRow(ctx, -P / 2, P, tc.edge, 31);
+      } else {
+        var E = layer('edge');
+        layRow(E.c, -P / 2, P, tc.edge, 31);
+        maskWithInk(E, 'destination-out');
+        blit(E);
+      }
     }
 
     if (!state.highlight) return;
+    if (ctx._isVectorRecorder) {
+      for (var kv = 0; (kv + 0.5) * P < hiMax + P * 0.25; kv++) layRow(ctx, (kv + 0.5) * P, P, tc.ink, 41 + kv);
+      return;
+    }
     var A = layer('ink');
     for (var k = 0; (k + 0.5) * P < hiMax + P * 0.25; k++) layRow(A.c, (k + 0.5) * P, P, tc.ink, 41 + k);
 
@@ -1872,6 +1880,90 @@
     }
     notice('Đã yêu cầu tải ' + name);
     return true;
+  }
+
+  function buildVectorJob() {
+    var V = window.TypeLabVector;
+    if (!V) throw new Error('Thiếu bộ xuất vector.');
+    var m = state.mode;
+    if (m === 'sticker') {
+      lastSticker = Sticker.build(stickerOptions(true));
+      if (!lastSticker || !lastSticker.layers.length) throw new Error('Chưa có hình nguồn.');
+      return V.fromSticker(lastSticker.layers, ARTBOARD);
+    }
+    var opts = {};
+    if (m === 'slice') {
+      opts.inkPolygons = V.traceMaskPolygons(function (x, y) { return effInside(x, y); }, ARTBOARD, 8);
+      opts.inkColor = state.color;
+    }
+    var rec = V.createRecorder(ARTBOARD, opts);
+    rec._isVectorRecorder = true;
+    var savedCtx = ctx, savedK = curK, savedWinCtx = window.__lnlCtx, savedPath2D = window.Path2D;
+    ctx = rec;
+    window.__lnlCtx = rec;
+    window.Path2D = V.Path2D;
+    curK = 1;
+    try {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      setAxes();
+      if (m === 'glyph') drawGlyphGrid();
+      else if (m === 'contour') drawContours();
+      else if (m === 'maze') drawMaze();
+      else if (m === 'slice') drawSlice();
+      else if (m === 'pearl') drawPearls();
+      else if (m === 'mosaic') drawMosaic();
+      else {
+        var gap = ARTBOARD / Math.max(1, Math.round(state.lines));
+        var count = Math.max(1, Math.ceil(2 * AX.ext / gap));
+        for (var ii = 0; ii < count; ii++) {
+          var v = -AX.ext + (ii + 0.5) * gap;
+          var t = Math.max(0, Math.min(1, (v + AX.ext) / (2 * AX.ext)));
+          var w = m === 'lines' ? magicWeight(t) : lineWeight(t);
+          if (m === 'dots') drawDots(v, w * (1 - state.gradW / 100 * (1 - t)), gap);
+          else if (m === 'duo') drawDuo(v, t);
+          else drawLine(v, w);
+        }
+      }
+    } finally {
+      ctx = savedCtx;
+      window.__lnlCtx = savedWinCtx;
+      window.Path2D = savedPath2D;
+      curK = savedK;
+    }
+    return rec.result(m);
+  }
+
+  var insertBtn = $('lnl-insert');
+  if (insertBtn) {
+    insertBtn.addEventListener('click', function () {
+      var B = window.Bridge;
+      if (!B || !B.available || !B.typeLabInsert) {
+        notice('Chưa kết nối Illustrator để chèn vector.', 'error');
+        return;
+      }
+      insertBtn.disabled = true;
+      try {
+        var job = buildVectorJob();
+        if (!job.shapes || !job.shapes.length) {
+          insertBtn.disabled = false;
+          notice('Không có hình vector nào để chèn.', 'error');
+          return;
+        }
+        B.typeLabInsert(job).then(function (r) {
+          insertBtn.disabled = false;
+          if (r && r.ok) notice('Đã chèn ' + r.count + ' đường vector vào artboard.');
+          else notice('Không thể chèn vector: ' + ((r && r.error) || 'lỗi không rõ'), 'error');
+        }, function (err) {
+          insertBtn.disabled = false;
+          notice('Không thể chèn vector: ' + (err && err.message || err), 'error');
+        });
+      } catch (err) {
+        insertBtn.disabled = false;
+        notice('Không thể xuất vector: ' + (err && err.message || err), 'error');
+      }
+    });
   }
 
   var apply = $('lnl-apply');

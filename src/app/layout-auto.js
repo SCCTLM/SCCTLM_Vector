@@ -343,6 +343,135 @@
     if (A.open && !$('cands').firstChild) thumbs();
   });
 
+  function buildArtboardJob(d, lay, textObj, blockMode) {
+    var g = moduleGrid(d);
+    var k = g.k;
+    var vW = 595, vH = g.H, lead = Math.max(8, Math.min(16, g.rowH / 3));
+    var tx = textObj || TEXT;
+    var order = { bg: 0, band: 1, bar: 2, image: 3, body: 4, sapo: 5, date: 6, title: 7 };
+    var blocks = lay.blocks.slice().sort(function (a, b) { return order[a.type] - order[b.type]; });
+    var block = !!blockMode, hasBg = blocks.some(function (b) { return b.type === 'bg'; });
+    var ink = hasBg && !block ? '#FFFFFF' : '#111111';
+    var items = [];
+    var s = function (v) { return Math.round(v * k * 100) / 100; };
+
+    blocks.forEach(function (b) {
+      if (b.type === 'bg') {
+        items.push({ kind: 'rect', name: 'Nen', x: 0, y: 0, w: s(vW), h: s(vH), fill: block ? NEUTRAL.blockBg : NEUTRAL.bg, cross: block ? NEUTRAL.blockCross : NEUTRAL.bgCross, strokeW: Math.max(0.5, s(1)) });
+        return;
+      }
+      if (b.type === 'band') {
+        var by = g.cy[b.y], bh = g.cy[b.y + b.h - 1] + g.rowH - by;
+        items.push({ kind: 'rect', name: 'Dai mau', x: 0, y: s(by), w: s(vW), h: s(bh), fill: block ? NEUTRAL.blockBand : NEUTRAL.band });
+        return;
+      }
+      if (b.type === 'bar') {
+        var bx = b.right ? vW - vW * 0.035 : 0;
+        items.push({ kind: 'rect', name: 'Thanh mau', x: s(bx), y: 0, w: s(vW * 0.035), h: s(vH), fill: block ? NEUTRAL.blockBand : NEUTRAL.bar });
+        return;
+      }
+      var r = rectOf(g, b);
+      if (b.bleed) { r.x = 0; r.w = vW; r.h += g.rowH * 0.4; }
+      if (block) {
+        items.push({
+          kind: b.round && b.type === 'image' ? 'ellipse' : 'rect',
+          name: 'Khoi ' + b.type,
+          x: s(r.x), y: s(r.y), w: s(r.w), h: s(r.h),
+          fill: ROLE[b.type],
+          opacity: b.round && b.type === 'image' ? 100 : 92,
+          cross: b.type === 'image' && !b.round ? NEUTRAL.blockCross : '',
+          strokeW: Math.max(0.5, s(0.8))
+        });
+        return;
+      }
+      if (b.type === 'image') {
+        var capH = r.h > 24 ? 16 : 0;
+        var ih = Math.max(4, r.h - capH);
+        items.push({
+          kind: b.round ? 'ellipse' : 'rect',
+          name: 'Khung anh',
+          x: s(r.x), y: s(r.y), w: s(r.w), h: s(ih),
+          fill: IMG.fill,
+          cross: b.round ? '' : IMG.cross,
+          strokeW: Math.max(0.5, s(1))
+        });
+        if (capH > 0) {
+          items.push({
+            kind: 'text', name: 'Chu thich',
+            x: s(r.x), y: s(r.y + ih + 2), w: s(r.w), h: s(capH),
+            text: tx.caption || '', fontSize: Math.max(6, s(7.5)), color: IMG.cap, bold: false, center: false, rotate: false
+          });
+        }
+        return;
+      }
+      if (b.box) {
+        items.push({ kind: 'rect', name: 'Nen chu', x: s(r.x - 3), y: s(r.y - 3), w: s(r.w + 6), h: s(r.h + 6), fill: '#FFFFFF' });
+      }
+      var col = b.box ? '#111111' : ink;
+      var txt = b.type === 'title' ? tx.title : (b.type === 'sapo' ? tx.sapo : (b.type === 'date' ? DATE : ''));
+      if (b.type === 'title' || b.type === 'sapo' || b.type === 'date') {
+        var fs;
+        if (b.rotate) {
+          fs = b.type === 'title' ? Math.min(r.w * 0.62, (r.h * 1.1) / Math.max(6, (txt || '').length * 0.52)) : Math.min(r.w * 0.4, 13);
+        } else if (b.type === 'title') {
+          fs = b.bleed ? Math.min(r.h * 0.42, (2 * vW * 1.1) / Math.max(6, (txt || '').length * 0.55)) : (b.stagger ? Math.min(r.h / 4.2, r.w / 8) : Math.min(r.h * 0.36, r.w / 8.5));
+        } else {
+          fs = b.type === 'date' ? Math.max(9, Math.min(15, r.w / 10)) : Math.max(8, Math.min(12, r.w / 16));
+        }
+        items.push({
+          kind: 'text', name: b.type,
+          x: s(r.x), y: s(r.y), w: s(r.w), h: s(r.h),
+          text: txt || tx.sapo || '',
+          fontSize: Math.max(6, s(fs)),
+          color: b.type === 'sapo' && !b.box && !hasBg ? '#333333' : col,
+          bold: b.type === 'title' || b.type === 'date',
+          center: !!b.center,
+          rotate: !!b.rotate
+        });
+      } else {
+        for (var y2 = r.y + lead * 0.8; y2 < r.y + r.h - 2; y2 += lead) {
+          var lw = (y2 + lead >= r.y + r.h - 2) ? r.w * 0.55 : r.w * (0.9 + 0.1 * ((Math.round(y2) % 3) / 2));
+          items.push({
+            kind: 'rect', name: 'Dong chu',
+            x: s(r.x), y: s(y2 - 3), w: s(Math.min(r.w, lw)), h: Math.max(1.5, s(3)),
+            fill: hasBg ? '#FFFFFF' : '#9A9A9A',
+            opacity: hasBg ? 75 : 100
+          });
+        }
+      }
+    });
+
+    return {
+      abIndex: (d.ab && typeof d.ab.i === 'number') ? d.ab.i : -1,
+      archName: lay.arch ? lay.arch.name : 'Layout',
+      items: items
+    };
+  }
+
+  window.LayoutAuto = { buildArtboardJob: buildArtboardJob };
+
+  function applyToArtboard() {
+    var statusEl = document.getElementById('lg-status');
+    var setNote = function (msg) { if (statusEl) statusEl.textContent = msg; };
+    if (!last || !A.sets.length) { setNote('Chưa có bố cục để áp.'); return; }
+    var B = window.Bridge;
+    if (!B || !B.available || !B.layoutGridApplyLayout) { setNote('Chưa kết nối Illustrator.'); return; }
+    var set = A.sets[A.setIdx];
+    var lay = set[A.pick];
+    var job = buildArtboardJob(last, lay, set.text, A.block);
+    var btn = $('apply');
+    if (btn) btn.disabled = true;
+    setNote('Đang dựng bố cục lên artboard…');
+    B.layoutGridApplyLayout(job).then(function (r) {
+      if (btn) btn.disabled = false;
+      if (r && r.ok) setNote('Đã áp bố cục “' + job.archName + '” (' + (r.items || job.items.length) + ' đối tượng). Ctrl+Z để hoàn tác.');
+      else setNote((r && (r.msg || r.reason)) || 'Không áp được bố cục lên artboard.');
+    }, function (e) {
+      if (btn) btn.disabled = false;
+      setNote('Lỗi: ' + (e && e.message || e));
+    });
+  }
+
   function toggleOpen() { A.open = !A.open; persist(); render(); }
   $('head').addEventListener('click', toggleOpen);
   $('head').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleOpen(); } });
@@ -356,5 +485,6 @@
   $('dice').onclick = function () { rollDice(); regen(); };
   $('prev').onclick = function () { if (A.setIdx > 0) { A.setIdx--; A.pick = 0; render(); } };
   $('next').onclick = function () { if (A.setIdx < A.sets.length - 1) { A.setIdx++; A.pick = 0; render(); } };
+  if ($('apply')) $('apply').onclick = applyToArtboard;
   render();
 }());

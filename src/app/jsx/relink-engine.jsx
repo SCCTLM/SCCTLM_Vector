@@ -250,6 +250,10 @@ function relinkScan(jobJson) {
       items: missing, scanned: 0, truncated: false };
     var folder = job.folder ? String(job.folder) : "";
     for (var i = 0; i < missing.length; i++) { missing[i].target = ""; missing[i].matches = 0; missing[i].extDiff = false; missing[i].via = ""; }
+    if (job.collectOnly) {
+      res.linked = relinkCounts(doc).linked;
+      return JSON.stringify(res);
+    }
     if (folder && missing.length) {
       if (!new Folder(folder).exists) res.code = "bad-folder";
       else {

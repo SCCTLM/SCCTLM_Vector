@@ -20,6 +20,7 @@
 #include "pdf-unpack-engine.jsx"
 #include "qr-engine.jsx"
 #include "layout-grid-host.jsx"
+#include "type-lab-engine.jsx"
 
 var ENGINE_FORMATS = {
   png: { ext: "png", raster: true, typeConst: "SE_PNG24" },

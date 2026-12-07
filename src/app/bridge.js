@@ -81,6 +81,7 @@
       if (!/^SCCTLMLayout\.(apply|clear)\("/.test(script)) return Promise.reject(new Error('Lệnh lưới không hợp lệ'));
       return evalScript(script);
     },
+    layoutGridApplyLayout: function (job) { return evalScript('layoutGridApplyLayout(' + literal(JSON.stringify(job)) + ')'); },
     setColorSpace: function (space) { return evalScript('engineSetDocumentColorSpace(' + literal(space) + ')'); },
     resizeArtboards: function (job) { return evalScript('engineResizeArtboards(' + literal(JSON.stringify(job)) + ')'); },
     createArtboards: function (spec) { return evalScript('engineCreateArtboards(' + literal(JSON.stringify(spec)) + ')'); },
@@ -102,6 +103,7 @@
     offsetInspect: function () { return dedupeRead('offsetInspect', 'offsetInspectSelection()'); },
     typeLabPeek: function () { return dedupeRead('typeLabPeek', 'typeLabPeek()'); },
     typeLabGet: function () { return dedupeRead('typeLabGet', 'typeLabGet()'); },
+    typeLabInsert: function (job) { return evalScript('typeLabInsert(' + literal(JSON.stringify(job)) + ')'); },
     alignObjects: function (job) { return evalScript('engineAlignObjects(' + literal(JSON.stringify(job || {})) + ')'); },
     superellipseInspect: function () { return dedupeRead('superellipseInspect', 'superellipseInspect()'); },
     superellipseApply: function (job) { return evalScript('superellipseApply(' + literal(JSON.stringify(job)) + ')'); },

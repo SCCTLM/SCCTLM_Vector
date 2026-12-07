@@ -134,3 +134,44 @@ body:not([data-tab="tools"]) [data-pane="tools"] { display: none; }
   .rl-row { grid-template-columns: 22px minmax(0, 1fr) auto; column-gap: 6px; padding: 5px 6px; }
   .rl-ext { width: 22px; height: 26px; }
 }
+
+.rl-search-row {
+  display: flex; align-items: center; gap: 5px; margin-top: 6px;
+  padding: 2px 3px 2px 7px; border-radius: var(--radius-sm);
+  background: var(--bg); border: 1px solid var(--line);
+}
+.rl-search-row input {
+  flex: 1; min-width: 0; border: 0; background: transparent; color: var(--fg);
+  font-size: var(--fs-sm); outline: none; height: 22px;
+}
+.rl-smode { display: inline-flex; gap: 2px; flex: none; }
+.rl-smode-btn {
+  height: 20px; padding: 0 7px; border-radius: 999px; border: 0;
+  background: transparent; color: var(--muted); font-size: var(--fs-xs); font-weight: 600; cursor: pointer;
+}
+.rl-smode-btn.on { background: var(--rl-select); color: #151515; }
+.rl-index-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  margin-top: 5px; font-size: var(--fs-xs); color: var(--muted);
+}
+.rl-index-btn {
+  height: 20px; padding: 0 8px; border-radius: 999px; border: 1px solid var(--line);
+  background: transparent; color: var(--fg); font-size: var(--fs-xs); cursor: pointer;
+}
+.rl-index-btn:hover:not(:disabled) { background: var(--surface-hover); }
+.rl-index-btn:disabled { opacity: .45; cursor: default; }
+.rl-live-results {
+  margin-top: 5px; max-height: 150px; overflow-y: auto;
+  border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg);
+}
+.rl-live-item {
+  display: flex; flex-direction: column; gap: 1px; width: 100%; text-align: left;
+  padding: 5px 7px; border: 0; border-bottom: 1px solid rgba(255,255,255,.05);
+  background: transparent; color: var(--fg); cursor: pointer;
+}
+.rl-live-item:last-child { border-bottom: 0; }
+.rl-live-item:hover { background: var(--rl-select-soft); }
+.rl-live-item b { font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rl-live-item span { font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rl-chip.is-multi { cursor: pointer; }
+.rl-chip.is-multi:hover { filter: brightness(1.15); }
