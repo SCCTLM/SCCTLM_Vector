@@ -25,13 +25,12 @@
   var CODES = { nodoc: 'Chưa mở tài liệu.', nosel: 'Chưa chọn gì. Chọn trang PDF (hoặc link PDF), hay đổi sang Cả file.' };
   function note(t, kind) { var el = $('pu-note'); el.textContent = t || ''; el.className = 'color-safe-note' + (kind ? ' is-' + kind : ''); }
   function steps() { return { embed: prefs.embed, ungroup: prefs.ungroup, keepPhotoClip: prefs.keepPhotoClip, frames: prefs.frames }; }
-  function total(d) { return (d.embed || 0) + (d.clip || 0) + (d.groups || 0) + (d.split || 0) + (d.frames || 0); }
+  function total(d) { return (d.embed || 0) + (d.clip || 0) + (d.groups || 0) + (d.frames || 0); }
   function parts(d) {
     var p = [];
     if (d.embed) p.push('embed ' + d.embed + ' link');
     if (d.groups) p.push('bung ' + d.groups + ' nhóm');
     if (d.clip) p.push('bỏ ' + d.clip + ' clip');
-    if (d.split) p.push('tách ' + d.split + ' compound');
     if (d.frames) p.push('xoá ' + d.frames + ' khung thừa');
     return p;
   }

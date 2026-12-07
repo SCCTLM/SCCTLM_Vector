@@ -25,15 +25,6 @@ function makeBase(typename, extra) {
       if (this.parent && this.parent.pageItems) {
         const idx = this.parent.pageItems.indexOf(this);
         if (idx >= 0) this.parent.pageItems.splice(idx, 1);
-      } else if (this.parent && this.parent.pathItems) {
-        const idx = this.parent.pathItems.indexOf(this);
-        if (idx >= 0) this.parent.pathItems.splice(idx, 1);
-      }
-      if (placement === 3 || placement === 4) {
-        const list = target.pathItems || target.pageItems;
-        list.push(this);
-        this.parent = target;
-        return;
       }
       const dest = target.parent;
       const tIdx = dest.pageItems.indexOf(target);
@@ -101,13 +92,6 @@ function makeText(contents = 'Hello', bounds = [10, 90, 80, 70]) {
 
 function makeGroup({ clipped = false, name = '' } = {}, children = []) {
   const g = makeBase('GroupItem', { name, clipped, pageItems: [] });
-  g.compoundPathItems = {
-    add() {
-      const cp = makeCompoundPath([]);
-      attach(g, cp);
-      return cp;
-    }
-  };
   for (const ch of children) attach(g, ch);
   Object.defineProperty(g, 'visibleBounds', {
     get() {
@@ -141,13 +125,6 @@ function makePlaced(buildEmbedded, { fail = false, name = 'linked.pdf' } = {}) {
 
 function makeLayer(items = [], { locked = false, visible = true, layers = [] } = {}) {
   const layer = { typename: 'Layer', locked, visible, pageItems: [], layers };
-  layer.compoundPathItems = {
-    add() {
-      const cp = makeCompoundPath([]);
-      attach(layer, cp);
-      return cp;
-    }
-  };
   for (const it of items) attach(layer, it);
   return layer;
 }
@@ -161,7 +138,7 @@ function loadEngine(doc) {
       redraw() {}
     },
     UserInteractionLevel: { DISPLAYALERTS: 'DISPLAYALERTS', DONTDISPLAYALERTS: 'DONTDISPLAYALERTS' },
-    ElementPlacement: { PLACEAFTER: 1, PLACEBEFORE: 2, INSIDE: 3, PLACEATEND: 4 }
+    ElementPlacement: { PLACEAFTER: 1, PLACEBEFORE: 2, INSIDE: 3 }
   };
   vm.createContext(ctx);
   for (const f of ['json2.jsx', 'pdf-unpack-engine.jsx']) {
@@ -199,10 +176,7 @@ test('embeds linked PDF, ungroups nested groups, releases nested vector clips, d
   //          │    └─ qrRaster (RasterItem)
   //          ├─ strayEmptyPath (no fill/stroke)
   //          └─ emptyText (TextFrame "")
-  const logoCompound = makeCompoundPath([
-    makePath({ filled: true, bounds: [10, 480, 50, 440], name: 'O-outer' }),
-    makePath({ filled: true, bounds: [20, 470, 40, 450], name: 'O-hole' })
-  ], { bounds: [10, 480, 50, 440], name: 'logo-O' });
+  const logoCompound = makeCompoundPath([makePath({ filled: true, name: 'O-outer' }), makePath({ filled: true, name: 'O-hole' })], { name: 'logo-O' });
   const logoPath = makePath({ filled: true, name: 'logo-K' });
   const photoRaster = makeRaster([-20, 320, 180, 80], 'suit-man');
   const fabricRaster = makeRaster([10, 90, 90, 10], 'fabric');
@@ -431,43 +405,4 @@ test('suppresses Illustrator modal alerts during PlacedItem.embed() and restores
   assert.strictEqual(res.ok, true, res.error);
   assert.deepStrictEqual(observed, ['DONTDISPLAYALERTS']);
   assert.strictEqual(eng.ctx.app.userInteractionLevel, 'DISPLAYALERTS');
-});
-
-test('splits multi-letter CompoundPathItem into separate letters while preserving holes (KOWIL UNIFORM)', () => {
-  // Single CompoundPathItem containing:
-  // - K: single path [0, 100, 30, 0]
-  // - O: outer [40, 100, 90, 0] + inner hole [52, 85, 78, 15]
-  // - O-logo: outer [100, 100, 160, 0] + two V-mark holes [115, 75, 130, 35] and [135, 75, 150, 35]
-  // - L (concave L-shape) [170, 100, 220, 0] + separate dot [200, 90, 215, 75] in L's empty top-right corner!
-  const kPath = makePath({ filled: true, bounds: [0, 100, 30, 0], name: 'K' });
-  const oOuter = makePath({ filled: true, bounds: [40, 100, 90, 0], name: 'O-outer' });
-  const oHole = makePath({ filled: true, bounds: [52, 85, 78, 15], name: 'O-hole' });
-  const vOuter = makePath({ filled: true, bounds: [100, 100, 160, 0], name: 'OV-outer' });
-  const vHole1 = makePath({ filled: true, bounds: [115, 75, 130, 35], name: 'OV-v1' });
-  const vHole2 = makePath({ filled: true, bounds: [135, 75, 150, 35], name: 'OV-v2' });
-  const lPts = [[170, 100], [185, 100], [185, 15], [220, 15], [220, 0], [170, 0]].map((p) => ({ anchor: p, leftDirection: p, rightDirection: p }));
-  const lPath = makeBase('PathItem', {
-    name: 'L', clipping: false, filled: true, stroked: false, guides: false,
-    geometricBounds: [170, 100, 220, 0], visibleBounds: [170, 100, 220, 0], pathPoints: lPts
-  });
-  const dotPath = makePath({ filled: true, bounds: [200, 90, 215, 75], name: 'dot' });
-
-  const logo = makeCompoundPath([kPath, oOuter, oHole, vOuter, vHole1, vHole2, lPath, dotPath], { name: 'KOWIL' });
-  const layer = makeLayer([logo]);
-  const doc = { selection: [logo], layers: [layer] };
-
-  const res = loadEngine(doc).run({ scope: 'sel' });
-  assert.strictEqual(res.ok, true, res.error);
-  assert.strictEqual(res.done.split, 1);
-  // Expect 5 independent top-level items: K (Path), O (Compound:2), OV (Compound:3), L (Path), dot (Path)
-  assert.strictEqual(layer.pageItems.length, 5);
-  const paths = layer.pageItems.filter((it) => it.typename === 'PathItem').map((it) => it.name).sort();
-  assert.deepStrictEqual(paths, ['K', 'L', 'dot']);
-  const compounds = layer.pageItems.filter((it) => it.typename === 'CompoundPathItem');
-  assert.strictEqual(compounds.length, 2);
-  const cpSizes = compounds.map((c) => c.pathItems.length).sort();
-  assert.deepStrictEqual(cpSizes, [2, 3]);
-  for (const c of compounds) {
-    for (const sp of c.pathItems) assert.strictEqual(sp.evenodd, true, 'evenodd preserves holes');
-  }
 });
