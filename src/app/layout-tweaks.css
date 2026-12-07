@@ -471,11 +471,6 @@ button.hc-vivid-btn:hover:not(:disabled) { border-color: #ee8b78; color: #ee8b78
 .color-mode-toggle.pu-scope { flex: none; }
 body .pu-scope > button.color-mode-btn { flex: none; padding: 0 8px; font-size: var(--fs-xs); }
 .pu-steps { flex-wrap: wrap; gap: 4px 6px; }
-.pu-steps label[hidden] { display: none; }
-.pu-sum { border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: rgba(0,0,0,.15); display: flex; flex-direction: column; gap: 3px; font-size: var(--fs-sm); }
-.pu-sum[hidden] { display: none; }
-.pu-sum span, .pu-sum i { font-size: var(--fs-xs); color: var(--muted); }
-#pu-run.is-go { background: #5cd2ef; color: #151515; }
 .color-safe-note.is-ok { color: #4cc479; }
 .color-safe-note.is-err { color: #ee8b78; }
 .pu-steps { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -538,7 +533,6 @@ body[data-tab] { --select: #e4e4e2; --select-focus: #bdbdbb; }
 .ts-card button.ts-btn:hover { border-color: rgba(255,255,255,.28); color: var(--fg); }
 .pu-steps .offset-opt-label.on { background: var(--select); color: #151515; }
 .pu-steps .offset-opt-label:hover { border-color: rgba(255,255,255,.28); }
-#pu-run.is-go { background: var(--select); color: #151515; }
 button.ds-chip:hover { border-color: rgba(255,255,255,.35); color: var(--fg); }
 button.hc-vivid-btn:hover:not(:disabled), button.hc-open:hover:not(:disabled) { border-color: rgba(255,255,255,.35); color: var(--fg); }
 
