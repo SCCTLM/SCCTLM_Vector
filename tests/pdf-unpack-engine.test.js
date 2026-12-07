@@ -25,6 +25,15 @@ function makeBase(typename, extra) {
       if (this.parent && this.parent.pageItems) {
         const idx = this.parent.pageItems.indexOf(this);
         if (idx >= 0) this.parent.pageItems.splice(idx, 1);
+      } else if (this.parent && this.parent.pathItems) {
+        const idx = this.parent.pathItems.indexOf(this);
+        if (idx >= 0) this.parent.pathItems.splice(idx, 1);
+      }
+      if (placement === 3 || placement === 4) {
+        const list = target.pathItems || target.pageItems;
+        list.push(this);
+        this.parent = target;
+        return;
       }
       const dest = target.parent;
       const tIdx = dest.pageItems.indexOf(target);
@@ -92,6 +101,8 @@ function makeText(contents = 'Hello', bounds = [10, 90, 80, 70]) {
 
 function makeGroup({ clipped = false, name = '' } = {}, children = []) {
   const g = makeBase('GroupItem', { name, clipped, pageItems: [] });
+  g.groupItems = { add() { const sub = makeGroup(); attach(g, sub); return sub; } };
+  g.compoundPathItems = { add() { const cp = makeCompoundPath([]); attach(g, cp); return cp; } };
   for (const ch of children) attach(g, ch);
   Object.defineProperty(g, 'visibleBounds', {
     get() {
@@ -125,6 +136,8 @@ function makePlaced(buildEmbedded, { fail = false, name = 'linked.pdf' } = {}) {
 
 function makeLayer(items = [], { locked = false, visible = true, layers = [] } = {}) {
   const layer = { typename: 'Layer', locked, visible, pageItems: [], layers };
+  layer.groupItems = { add() { const sub = makeGroup(); attach(layer, sub); return sub; } };
+  layer.compoundPathItems = { add() { const cp = makeCompoundPath([]); attach(layer, cp); return cp; } };
   for (const it of items) attach(layer, it);
   return layer;
 }
@@ -138,14 +151,16 @@ function loadEngine(doc) {
       redraw() {}
     },
     UserInteractionLevel: { DISPLAYALERTS: 'DISPLAYALERTS', DONTDISPLAYALERTS: 'DONTDISPLAYALERTS' },
-    ElementPlacement: { PLACEAFTER: 1, PLACEBEFORE: 2, INSIDE: 3 }
+    PolarityValues: { POSITIVE: 'POSITIVE', NEGATIVE: 'NEGATIVE' },
+    ElementPlacement: { PLACEAFTER: 1, PLACEBEFORE: 2, INSIDE: 3, PLACEATEND: 4 }
   };
   vm.createContext(ctx);
   for (const f of ['json2.jsx', 'pdf-unpack-engine.jsx']) {
     vm.runInContext(fs.readFileSync(path.join(JSX, f), 'utf8'), ctx);
   }
   const run = (job) => JSON.parse(vm.runInContext('pdfUnpackClean(' + JSON.stringify(JSON.stringify(job || {})) + ')', ctx));
-  return { ctx, run };
+  const runSplit = () => JSON.parse(vm.runInContext('pdfUnpackSplitCompound()', ctx));
+  return { ctx, run, runSplit };
 }
 
 test('returns nodoc / nosel codes cleanly', () => {
@@ -405,4 +420,44 @@ test('suppresses Illustrator modal alerts during PlacedItem.embed() and restores
   assert.strictEqual(res.ok, true, res.error);
   assert.deepStrictEqual(observed, ['DONTDISPLAYALERTS']);
   assert.strictEqual(eng.ctx.app.userInteractionLevel, 'DISPLAYALERTS');
+});
+
+test('pdfUnpackSplitCompound splits KOWIL UNIFORM logo into a Group of letters with preserved holes and polarity', () => {
+  const kPath = makePath({ filled: true, bounds: [0, 100, 30, 0], name: 'K' });
+  const oOuter = makePath({ filled: true, bounds: [40, 100, 90, 0], name: 'O-outer' });
+  const oHole = makePath({ filled: true, bounds: [52, 85, 78, 15], name: 'O-hole' });
+  const vOuter = makePath({ filled: true, bounds: [100, 100, 160, 0], name: 'OV-outer' });
+  const vHole1 = makePath({ filled: true, bounds: [115, 75, 130, 35], name: 'OV-v1' });
+  const vHole2 = makePath({ filled: true, bounds: [135, 75, 150, 35], name: 'OV-v2' });
+  const lPts = [[170, 100], [185, 100], [185, 15], [220, 15], [220, 0], [170, 0]].map((p) => ({ anchor: p, leftDirection: p, rightDirection: p }));
+  const lPath = makeBase('PathItem', {
+    name: 'L', clipping: false, filled: true, stroked: false, guides: false,
+    geometricBounds: [170, 100, 220, 0], visibleBounds: [170, 100, 220, 0], pathPoints: lPts
+  });
+  const dotPath = makePath({ filled: true, bounds: [200, 90, 215, 75], name: 'dot' });
+
+  const logo = makeCompoundPath([kPath, oOuter, oHole, vOuter, vHole1, vHole2, lPath, dotPath], { name: 'KOWIL' });
+  const layer = makeLayer([logo]);
+  const doc = { selection: [logo], layers: [layer] };
+
+  const res = loadEngine(doc).runSplit();
+  assert.strictEqual(res.ok, true, res.error);
+  assert.strictEqual(res.done.compounds, 1);
+  assert.strictEqual(res.done.shapes, 5);
+  assert.strictEqual(layer.pageItems.length, 1, 'wrapped in 1 GroupItem');
+  const grp = layer.pageItems[0];
+  assert.strictEqual(grp.typename, 'GroupItem');
+  assert.strictEqual(grp.name, 'KOWIL');
+  assert.strictEqual(grp.pageItems.length, 5);
+  assert.deepStrictEqual(grp.pageItems.filter((i) => i.typename === 'PathItem').map((i) => i.name).sort(), ['K', 'L', 'dot']);
+  const compounds = grp.pageItems.filter((i) => i.typename === 'CompoundPathItem');
+  assert.strictEqual(compounds.length, 2);
+  assert.strictEqual(oOuter.polarity, 'POSITIVE');
+  assert.strictEqual(oHole.polarity, 'NEGATIVE');
+  assert.strictEqual(vOuter.polarity, 'POSITIVE');
+  assert.strictEqual(vHole1.polarity, 'NEGATIVE');
+  assert.strictEqual(vHole2.polarity, 'NEGATIVE');
+  assert.strictEqual(oHole.evenodd, true);
+  assert.strictEqual(doc.selection.length, 1);
+  assert.strictEqual(doc.selection[0], grp);
 });

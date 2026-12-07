@@ -383,3 +383,164 @@ function pdfUnpackClean(jobJson) {
     return JSON.stringify({ ok: false, error: puErr(e) });
   }
 }
+
+function puSampleCubic(p0, c1, c2, p3, out) {
+  for (var s = 1; s <= 4; s++) {
+    var t = s / 4, mt = 1 - t;
+    var x = mt * mt * mt * p0[0] + 3 * mt * mt * t * c1[0] + 3 * mt * t * t * c2[0] + t * t * t * p3[0];
+    var y = mt * mt * mt * p0[1] + 3 * mt * mt * t * c1[1] + 3 * mt * t * t * c2[1] + t * t * t * p3[1];
+    out.push([x, y]);
+  }
+}
+
+function puPathPoly(p) {
+  var pts = p.pathPoints, n = pts.length, poly = [];
+  if (n < 3) return poly;
+  for (var i = 0; i < n; i++) {
+    var a = pts[i], b = pts[(i + 1) % n];
+    var an = a.anchor, bn = b.anchor, r = a.rightDirection, l = b.leftDirection;
+    var curved = Math.abs(r[0] - an[0]) > 0.01 || Math.abs(r[1] - an[1]) > 0.01 ||
+                 Math.abs(l[0] - bn[0]) > 0.01 || Math.abs(l[1] - bn[1]) > 0.01;
+    if (curved) puSampleCubic(an, r, l, bn, poly);
+    else poly.push([bn[0], bn[1]]);
+  }
+  return poly;
+}
+
+function puPointInPoly(pt, poly) {
+  var n = poly.length;
+  if (n < 3) return false;
+  var x = pt[0], y = pt[1], inside = false;
+  for (var i = 0, j = n - 1; i < n; j = i++) {
+    var xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+    if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+  }
+  return inside;
+}
+
+function puMoveInto(item, container) {
+  try { item.move(container, ElementPlacement.PLACEATEND); }
+  catch (e) { item.move(container, ElementPlacement.INSIDE); }
+}
+
+function puSplitOneCompound(cp) {
+  var paths = [], n, i, j;
+  try {
+    n = cp.pathItems.length;
+    if (n <= 1) return null;
+    for (i = 0; i < n; i++) {
+      if (puSkip(cp.pathItems[i])) return null;
+      paths.push(cp.pathItems[i]);
+    }
+  } catch (e) { return null; }
+
+  var parent = cp.parent;
+  if (!parent || !parent.groupItems) return null;
+
+  var boxes = [], areas = [], polys = [], samples = [];
+  for (i = 0; i < n; i++) {
+    var b;
+    try { b = paths[i].geometricBounds; } catch (e) { return null; }
+    boxes.push(b);
+    areas.push(Math.max(0, b[2] - b[0]) * Math.max(0, b[1] - b[3]));
+    var poly = [];
+    try { poly = puPathPoly(paths[i]); } catch (e) {}
+    polys.push(poly);
+    var pt = null;
+    try { if (paths[i].pathPoints.length) pt = paths[i].pathPoints[0].anchor; } catch (e) {}
+    samples.push(pt || [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]);
+  }
+
+  var parentOf = [];
+  for (i = 0; i < n; i++) {
+    var best = -1, bestArea = 1e30, bi = boxes[i], ai = areas[i], ptI = samples[i];
+    for (j = 0; j < n; j++) {
+      if (i === j || areas[j] <= ai + 0.01) continue;
+      var bj = boxes[j];
+      if (bi[0] < bj[0] - PU_EPS || bi[1] > bj[1] + PU_EPS || bi[2] > bj[2] + PU_EPS || bi[3] < bj[3] - PU_EPS) continue;
+      if (polys[j].length >= 3 && puPointInPoly(ptI, polys[j]) && areas[j] < bestArea) {
+        best = j;
+        bestArea = areas[j];
+      }
+    }
+    parentOf.push(best);
+  }
+
+  var rootIds = [], groups = {};
+  for (i = 0; i < n; i++) {
+    var r = i, depth = 0;
+    while (parentOf[r] !== -1 && depth < n) { r = parentOf[r]; depth++; }
+    if (!groups[r]) { groups[r] = []; rootIds.push(r); }
+    groups[r].push({ path: paths[i], depth: depth });
+  }
+  if (rootIds.length <= 1) return null;
+
+  var outGroup = parent.groupItems.add();
+  outGroup.move(cp, ElementPlacement.PLACEBEFORE);
+  try { if (cp.name) outGroup.name = cp.name; } catch (ignore) {}
+  try { if (cp.opacity < 100) outGroup.opacity = cp.opacity; } catch (ignore) {}
+  try { if (cp.blendingMode) outGroup.blendingMode = cp.blendingMode; } catch (ignore) {}
+
+  for (i = 0; i < rootIds.length; i++) {
+    var grp = groups[rootIds[i]];
+    if (grp.length === 1) {
+      try { puMoveInto(grp[0].path, outGroup); } catch (e) {}
+    } else {
+      try {
+        var newCp = outGroup.compoundPathItems.add();
+        for (j = 0; j < grp.length; j++) {
+          var p = grp[j].path, d = grp[j].depth;
+          puMoveInto(p, newCp);
+          try { p.evenodd = true; } catch (ignore) {}
+          try {
+            if (typeof PolarityValues !== "undefined") {
+              p.polarity = (d % 2 === 1) ? PolarityValues.NEGATIVE : PolarityValues.POSITIVE;
+            }
+          } catch (ignore) {}
+        }
+      } catch (e) {}
+    }
+  }
+  try { if (cp.pathItems.length === 0) cp.remove(); } catch (ignore) {}
+  return { group: outGroup, shapes: rootIds.length };
+}
+
+function puCollectCompounds(items, out, done) {
+  for (var i = 0; i < items.length; i++) {
+    var it = items[i];
+    if (puSkip(it)) { done.skipped++; continue; }
+    var t; try { t = it.typename; } catch (e) { continue; }
+    if (t === "CompoundPathItem") {
+      if (!(it.pathItems.length && it.pathItems[0].clipping)) out.push(it);
+    } else if (t === "GroupItem") {
+      var kids = [];
+      for (var k = 0; k < it.pageItems.length; k++) kids.push(it.pageItems[k]);
+      puCollectCompounds(kids, out, done);
+    }
+  }
+}
+
+function pdfUnpackSplitCompound() {
+  try {
+    if (app.documents.length === 0) return JSON.stringify({ ok: false, code: "nodoc" });
+    var doc = app.activeDocument;
+    var items = puScopeItems(doc, "sel");
+    if (!items) return JSON.stringify({ ok: false, code: "nosel" });
+    var done = { compounds: 0, shapes: 0, skipped: 0 };
+    var list = [], created = [];
+    puCollectCompounds(items, list, done);
+    for (var i = 0; i < list.length; i++) {
+      var res = puSplitOneCompound(list[i]);
+      if (res) {
+        done.compounds++;
+        done.shapes += res.shapes;
+        created.push(res.group);
+      }
+    }
+    if (created.length) puSelectItems(doc, created);
+    try { app.redraw(); } catch (ignore) {}
+    return JSON.stringify({ ok: true, done: done });
+  } catch (e) {
+    return JSON.stringify({ ok: false, error: puErr(e) });
+  }
+}

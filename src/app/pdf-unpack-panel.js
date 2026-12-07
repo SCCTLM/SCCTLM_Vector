@@ -7,6 +7,9 @@
   var host = real ? function (job) { return B.pdfUnpackClean(job); } : function () {
     return Promise.resolve({ ok: false, error: 'Chưa kết nối được Illustrator. Mở panel trong Illustrator rồi thử lại.' });
   };
+  var hostSplit = (real && B.pdfUnpackSplitCompound) ? function () { return B.pdfUnpackSplitCompound(); } : function () {
+    return Promise.resolve({ ok: false, error: 'Chưa kết nối được Illustrator. Mở panel trong Illustrator rồi thử lại.' });
+  };
 
   var STORE = 'scctlm.pdfunpack.v2';
   var KEYS = ['embed', 'ungroup', 'keepPhotoClip', 'frames'];
@@ -48,14 +51,18 @@
     });
   }
 
+  function setBusy(on) {
+    busy = on;
+    $('pu-run').disabled = on;
+    if ($('pu-split')) $('pu-split').disabled = on;
+  }
+
   function run() {
     if (busy) return;
-    busy = true;
-    $('pu-run').disabled = true;
+    setBusy(true);
     note('Đang unpack…');
     host({ scope: prefs.scope, steps: steps() }).then(function (r) {
-      busy = false;
-      $('pu-run').disabled = false;
+      setBusy(false);
       if (!r || !r.ok) { note(r && (CODES[r.code] || r.error) || 'Không unpack được.', 'err'); return; }
       var d = r.done || {};
       if (!total(d)) {
@@ -66,8 +73,27 @@
         (d.skipped ? ' Bỏ qua ' + d.skipped + ' đối tượng khoá / ẩn / lỗi link.' : '') +
         ' Ctrl+Z để hoàn tác.', 'ok');
     }, function (e) {
-      busy = false;
-      $('pu-run').disabled = false;
+      setBusy(false);
+      note('Lỗi: ' + (e && e.message || e), 'err');
+    });
+  }
+
+  function runSplit() {
+    if (busy) return;
+    setBusy(true);
+    note('Đang tách Compound Path…');
+    hostSplit().then(function (r) {
+      setBusy(false);
+      if (!r || !r.ok) { note(r && (CODES[r.code] || r.error) || 'Không tách được Compound Path.', 'err'); return; }
+      var d = r.done || {};
+      if (!d.compounds) {
+        note('Không có Compound Path nhiều hình nào trong vùng chọn để tách' +
+          (d.skipped ? ' (bỏ qua ' + d.skipped + ' đối tượng khoá / ẩn)' : '') + '.');
+        return;
+      }
+      note('Xong: tách ' + d.compounds + ' compound thành ' + d.shapes + ' hình riêng (đã gom Group, giữ nguyên lỗ). Ctrl+Z để hoàn tác.', 'ok');
+    }, function (e) {
+      setBusy(false);
       note('Lỗi: ' + (e && e.message || e), 'err');
     });
   }
@@ -82,5 +108,6 @@
     $(IDS[k]).addEventListener('change', function () { prefs[k] = this.checked; save(); render(); });
   });
   $('pu-run').onclick = run;
+  if ($('pu-split')) $('pu-split').onclick = runSplit;
   render();
 }());

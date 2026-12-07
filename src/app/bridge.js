@@ -114,6 +114,7 @@
     relinkSelect: function (index) { return evalScript('relinkSelect(' + Number(index) + ')'); },
     colorSafeInfo: function () { return evalScript('colorSafeInfo()'); },
     pdfUnpackClean: function (job) { return evalScript('pdfUnpackClean(' + literal(JSON.stringify(job)) + ')'); },
+    pdfUnpackSplitCompound: function () { return evalScript('pdfUnpackSplitCompound()'); },
     colorSafeVivid: function (job) { return evalScript('colorSafeVivid(' + literal(JSON.stringify(job)) + ')'); },
     colorSafeConvert: function (job) { return evalScript('colorSafeConvert(' + literal(JSON.stringify(job)) + ')'); },
     textSwapRead: function (job) { return evalScript('textSwapRead(' + literal(JSON.stringify(job || {})) + ')'); },
