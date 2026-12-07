@@ -197,9 +197,107 @@ var SCCTLMLayout = (function () {
     } catch (e) { return fail("error", e.message); }
   }
 
-  return { info: info, apply: apply, applyLayout: applyLayout, clear: clear, setGuidesVisible: setGuidesVisible };
+  function trimStr(s) {
+    return String(s || "").replace(/^\s+|\s+$/g, "");
+  }
+
+  function collectTextFramesInRect(doc, rect) {
+    var L = rect[0] - 5, T = rect[1] + 5, R = rect[2] + 5, B = rect[3] - 5;
+    var out = [], i, tf, gb, cx, cy, txt, sz, nm;
+    var src = [];
+    try {
+      if (doc.selection && doc.selection.length && doc.selection.typename !== "TextRange") {
+        for (i = 0; i < doc.selection.length; i++) {
+          if (doc.selection[i] && doc.selection[i].typename === "TextFrame") src.push(doc.selection[i]);
+        }
+      }
+    } catch (e) {}
+    var fromSel = src.length > 0;
+    if (!fromSel) {
+      for (i = 0; i < doc.textFrames.length; i++) src.push(doc.textFrames[i]);
+    }
+    for (i = 0; i < src.length; i++) {
+      tf = src[i];
+      try {
+        if (tf.hidden) continue;
+        if (tf.layer && !tf.layer.visible) continue;
+        txt = trimStr(tf.contents);
+        if (!txt) continue;
+        gb = tf.geometricBounds;
+        if (!fromSel && gb && gb.length >= 4) {
+          cx = (gb[0] + gb[2]) / 2;
+          cy = (gb[1] + gb[3]) / 2;
+          if (cx < L || cx > R || cy > T || cy < B) continue;
+        }
+        sz = 12;
+        try { sz = tf.textRange.characterAttributes.size || 12; } catch (e2) {}
+        nm = "";
+        try { nm = String(tf.name || "").toLowerCase(); } catch (e3) {}
+        out.push({ text: txt, size: sz, name: nm, top: gb ? gb[1] : 0 });
+      } catch (e) {}
+    }
+    return out;
+  }
+
+  function readArtboardText(jobSrc) {
+    try {
+      if (app.documents.length === 0) return fail("nodoc");
+      var job = typeof jobSrc === "string" ? JSON.parse(jobSrc || "{}") : (jobSrc || {});
+      var doc = app.activeDocument;
+      var idx = typeof job.abIndex === "number" && job.abIndex >= 0 && job.abIndex < doc.artboards.length
+        ? job.abIndex : doc.artboards.getActiveArtboardIndex();
+      var frames = [];
+      withDocCoords(function () {
+        frames = collectTextFramesInRect(doc, doc.artboards[idx].artboardRect);
+      });
+      if (!frames.length) return fail("notext", "Không tìm thấy khung chữ nào trên artboard này.");
+
+      var res = { title: "", sapo: "", caption: "", date: "", body: "" };
+      var rest = [], i, f;
+      for (i = 0; i < frames.length; i++) {
+        f = frames[i];
+        if (f.name === "title" && !res.title) res.title = f.text;
+        else if (f.name === "sapo" && !res.sapo) res.sapo = f.text;
+        else if (f.name === "date" && !res.date) res.date = f.text;
+        else if ((f.name === "caption" || f.name === "chu thich") && !res.caption) res.caption = f.text;
+        else if (f.name === "body") res.body = res.body ? (res.body + "\n\n" + f.text) : f.text;
+        else rest.push(f);
+      }
+
+      // Classify unlabeled user TextFrames by pattern & font size
+      var nonDate = [];
+      for (i = 0; i < rest.length; i++) {
+        f = rest[i];
+        if (!res.date && f.text.length <= 36 && /\d{1,2}\s*[./-]\s*\d{1,2}/.test(f.text)) {
+          res.date = f.text;
+        } else {
+          nonDate.push(f);
+        }
+      }
+      nonDate.sort(function (a, b) {
+        if (b.size !== a.size) return b.size - a.size;
+        return b.top - a.top;
+      });
+      var bodyParts = res.body ? [res.body] : [];
+      for (i = 0; i < nonDate.length; i++) {
+        f = nonDate[i];
+        if (!res.title) res.title = f.text;
+        else if (!res.sapo && f.text.length <= 180) res.sapo = f.text;
+        else if (!res.caption && f.text.length <= 70 && i === nonDate.length - 1) res.caption = f.text;
+        else bodyParts.push(f.text);
+      }
+      res.body = bodyParts.join("\n\n");
+      return ok('"count":' + frames.length + ',"artboard":' + idx + ',"text":' + JSON.stringify(res));
+    } catch (e) { return fail("error", e.message); }
+  }
+
+  return { info: info, apply: apply, applyLayout: applyLayout, readArtboardText: readArtboardText, clear: clear, setGuidesVisible: setGuidesVisible };
 })();
 
 function layoutGridApplyLayout(jobJson) {
   return SCCTLMLayout.applyLayout(jobJson);
+}
+
+function layoutGridReadText(jobJson) {
+  return SCCTLMLayout.readArtboardText(jobJson);
 }

@@ -82,6 +82,7 @@
       return evalScript(script);
     },
     layoutGridApplyLayout: function (job) { return evalScript('layoutGridApplyLayout(' + literal(JSON.stringify(job)) + ')'); },
+    layoutGridReadText: function (job) { return evalScript('layoutGridReadText(' + literal(JSON.stringify(job || {})) + ')'); },
     setColorSpace: function (space) { return evalScript('engineSetDocumentColorSpace(' + literal(space) + ')'); },
     resizeArtboards: function (job) { return evalScript('engineResizeArtboards(' + literal(JSON.stringify(job)) + ')'); },
     createArtboards: function (spec) { return evalScript('engineCreateArtboards(' + literal(JSON.stringify(spec)) + ')'); },

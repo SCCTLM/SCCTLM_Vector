@@ -131,3 +131,37 @@ test('SCCTLMLayout.applyLayout creates rects, ellipses, cross lines, and editabl
   assert.strictEqual(grp._texts[0].textRange.characterAttributes.size, 32);
   assert.strictEqual(grp._texts[0].textRange.paragraphAttributes.justification, 'CENTER');
 });
+
+test('layoutGridReadText extracts and classifies text frames on target artboard while ignoring other artboards', () => {
+  const doc = makeMockDoc('RGB');
+  doc.artboards = Object.assign(
+    [
+      { name: 'AB1', artboardRect: [0, 800, 600, 0] },
+      { name: 'AB2', artboardRect: [700, 800, 1300, 0] }
+    ],
+    { getActiveArtboardIndex: () => 0 }
+  );
+  doc.textFrames = [
+    { typename: 'TextFrame', name: '', contents: 'Khai trương chi nhánh mới', hidden: false, layer: { visible: true }, geometricBounds: [40, 750, 560, 680], textRange: { characterAttributes: { size: 36 } } },
+    { typename: 'TextFrame', name: '', contents: 'Ưu đãi 30% tuần lễ đầu tiên', hidden: false, layer: { visible: true }, geometricBounds: [40, 650, 500, 610], textRange: { characterAttributes: { size: 16 } } },
+    { typename: 'TextFrame', name: '', contents: '15.05 — 22.05.2026', hidden: false, layer: { visible: true }, geometricBounds: [40, 120, 260, 90], textRange: { characterAttributes: { size: 14 } } },
+    { typename: 'TextFrame', name: '', contents: 'Ảnh cửa hàng quận 1', hidden: false, layer: { visible: true }, geometricBounds: [40, 200, 260, 180], textRange: { characterAttributes: { size: 9 } } },
+    { typename: 'TextFrame', name: '', contents: 'Text ở artboard 2 không được lấy', hidden: false, layer: { visible: true }, geometricBounds: [750, 750, 1200, 700], textRange: { characterAttributes: { size: 40 } } }
+  ];
+  const app = { coordinateSystem: 'ARTBOARD', documents: [doc], activeDocument: doc, redraw() {} };
+  const ctx = vm.createContext({
+    app,
+    DocumentColorSpace: { RGB: 'RGB', CMYK: 'CMYK' },
+    CoordinateSystem: { DOCUMENTCOORDINATESYSTEM: 'DOCUMENT', ARTBOARDCOORDINATESYSTEM: 'ARTBOARD' }
+  });
+  vm.runInContext(hostSrc, ctx);
+
+  const res = JSON.parse(ctx.layoutGridReadText(JSON.stringify({ abIndex: 0 })));
+  assert.strictEqual(res.ok, true);
+  assert.strictEqual(res.count, 4);
+  assert.strictEqual(res.text.title, 'Khai trương chi nhánh mới');
+  assert.strictEqual(res.text.sapo, 'Ưu đãi 30% tuần lễ đầu tiên');
+  assert.strictEqual(res.text.date, '15.05 — 22.05.2026');
+  assert.strictEqual(res.text.caption, 'Ảnh cửa hàng quận 1');
+  assert.strictEqual(app.coordinateSystem, 'ARTBOARD');
+});

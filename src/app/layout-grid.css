@@ -145,8 +145,18 @@
 @keyframes lgDiceR { 0% { transform: rotate(14deg) translateY(0); } 45% { transform: rotate(200deg) translateY(-4px); } 100% { transform: rotate(374deg) translateY(0); } }
 @media (prefers-reduced-motion: reduce) { #lg-card button.lg-auto-dice.rolling .d1, #lg-card button.lg-auto-dice.rolling .d2 { animation: none; } }
 
+#lg-card .lg-auto-actions {
+  display: flex; align-items: center; gap: 6px; margin-top: 6px;
+}
+#lg-card .lg-auto-pull {
+  flex: 0 0 auto; height: 28px; padding: 0 11px; border-radius: 999px;
+  border: 1px solid var(--line, rgba(255,255,255,.16)); background: var(--field, #222);
+  color: var(--fg, #eee); font-size: var(--fs-sm); font-weight: 600; cursor: pointer;
+}
+#lg-card .lg-auto-pull:hover:not(:disabled) { border-color: var(--select, #5cd2ef); color: var(--select, #5cd2ef); }
+#lg-card .lg-auto-pull:disabled { opacity: .45; cursor: default; }
 #lg-card .lg-auto-apply {
-  width: 100%; height: 28px; margin-top: 6px; border-radius: 999px; border: 0;
+  flex: 1 1 auto; height: 28px; border-radius: 999px; border: 0;
   background: var(--select, #5cd2ef); color: #151515; font-size: var(--fs-sm);
   font-weight: 700; cursor: pointer; transition: opacity .15s, transform .1s;
 }
