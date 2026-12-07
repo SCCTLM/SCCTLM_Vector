@@ -186,7 +186,7 @@ test('LayoutAuto.moduleGrid snaps thirds (3x3), phi (Golden Ratio), and center (
   };
   const sb = {
     document: {
-      getElementById: getEl,
+      getElementById: () => null,
       addEventListener() {},
       createElement: noopEl,
       createElementNS: noopEl
@@ -199,6 +199,7 @@ test('LayoutAuto.moduleGrid snaps thirds (3x3), phi (Golden Ratio), and center (
   sb.window = sb;
   vm.createContext(sb);
   vm.runInContext(lgSrc, sb);
+  sb.document.getElementById = getEl;
   vm.runInContext(laSrc, sb);
 
   const ab = { i: 0, w: 600, h: 600 };
