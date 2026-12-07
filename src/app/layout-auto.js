@@ -285,7 +285,7 @@
     var curText = (A.sets[A.setIdx] && A.sets[A.setIdx].text) || (TEXT && TEXT.title ? TEXT : null);
     if (A.customText) {
       out.text = A.customText;
-    } else if ((A.keepText || opts.preserve) && curText && curText.title) {
+    } else if (opts.preserve && curText && curText.title) {
       out.text = curText;
     } else {
       out.text = window.ChuMau.pick(Math.random);
@@ -331,13 +331,19 @@
     $('head').setAttribute('aria-expanded', A.open ? 'true' : 'false');
     Array.prototype.forEach.call($('style').querySelectorAll('button'), function (b) { b.classList.toggle('on', b.getAttribute('data-s') === A.style); });
     $('imgN').textContent = A.imgs; $('block').checked = A.block;
-    if ($('keepText')) $('keepText').checked = A.keepText;
     var set = A.sets[A.setIdx];
     $('sum').textContent = set ? set[A.pick].arch.name : '';
     $('cnt').textContent = A.sets.length ? (A.setIdx + 1) + '/' + A.sets.length : '';
     $('prev').disabled = A.setIdx <= 0; $('next').disabled = A.setIdx >= A.sets.length - 1;
-    var activeTx = A.customText || (set && set.text);
-    $('tag').textContent = activeTx ? ((A.customText ? 'Đang giữ chữ: ' : 'Chữ mẫu: ') + activeTx.groupName + ' · “' + (activeTx.title || activeTx.sapo || activeTx.body || '').slice(0, 48) + '”') : '';
+    var locked = !!(A.keepText && A.customText);
+    var activeTx = locked ? A.customText : (set && set.text);
+    var tb = $('textbar'), badge = $('tbBadge'), pullBtn = $('pullText'), refBtn = $('refreshText'), clrBtn = $('clearText');
+    if (tb) tb.classList.toggle('is-locked', locked);
+    if (badge) badge.textContent = locked ? ('Giữ chữ · ' + (activeTx.groupName || 'Artboard')) : ('Chữ mẫu' + (activeTx && activeTx.groupName ? ' · ' + activeTx.groupName : ''));
+    $('tag').textContent = activeTx ? ('“' + (activeTx.title || activeTx.sapo || activeTx.body || '').slice(0, 52) + '”') : 'Chưa có nội dung';
+    if (pullBtn) pullBtn.hidden = locked;
+    if (refBtn) refBtn.hidden = !locked;
+    if (clrBtn) clrBtn.hidden = !locked;
     if (A.open) thumbs();
 
     if (last) {
@@ -623,6 +629,14 @@
   $('prev').onclick = function () { if (A.setIdx > 0) { A.setIdx--; A.pick = 0; render(); } };
   $('next').onclick = function () { if (A.setIdx < A.sets.length - 1) { A.setIdx++; A.pick = 0; render(); } };
   if ($('pullText')) $('pullText').onclick = pullTextFromArtboard;
+  if ($('refreshText')) $('refreshText').onclick = pullTextFromArtboard;
+  if ($('clearText')) $('clearText').onclick = function () {
+    A.customText = null;
+    persist();
+    render();
+    var statusEl = document.getElementById('lg-status');
+    if (statusEl) statusEl.textContent = 'Đã thả chữ — đang dùng lại chữ mẫu.';
+  };
   if ($('apply')) $('apply').onclick = applyToArtboard;
   var lgCard = document.getElementById('lg-card');
   if (lgCard) lgCard.addEventListener('mouseenter', syncActiveArtboardText);

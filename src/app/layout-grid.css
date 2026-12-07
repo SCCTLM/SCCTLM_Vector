@@ -145,27 +145,66 @@
 @keyframes lgDiceR { 0% { transform: rotate(14deg) translateY(0); } 45% { transform: rotate(200deg) translateY(-4px); } 100% { transform: rotate(374deg) translateY(0); } }
 @media (prefers-reduced-motion: reduce) { #lg-card button.lg-auto-dice.rolling .d1, #lg-card button.lg-auto-dice.rolling .d2 { animation: none; } }
 
-#lg-card .lg-auto-actions {
-  display: flex; align-items: center; gap: 6px; margin-top: 6px;
+#lg-card .lg-auto-textbar {
+  display: flex; align-items: center; gap: 6px; padding: 5px 6px 5px 8px;
+  border-radius: var(--r-md, 8px); border: 1px solid var(--line);
+  background: var(--field, #232323); transition: border-color 150ms ease, background-color 150ms ease;
 }
+#lg-card .lg-auto-textbar.is-locked {
+  border-color: rgba(68, 186, 118, .55);
+  background: rgba(68, 186, 118, .09);
+}
+#lg-card .lg-auto-tb-info {
+  flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px;
+}
+#lg-card .lg-auto-tb-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: var(--fs-xs, 10px); font-weight: 600; color: var(--dim);
+  line-height: 1.2;
+}
+#lg-card .lg-auto-textbar.is-locked .lg-auto-tb-badge { color: var(--ok, #3ee690); }
+#lg-card .lg-auto-textbar.is-locked .lg-auto-tb-badge::before {
+  content: ""; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--commit, #44BA76); flex: none;
+}
+#lg-card .lg-auto-tb-txt {
+  font-size: var(--fs-sm, 11px); color: var(--fg); line-height: 1.25;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#lg-card .lg-auto-tb-acts { display: flex; align-items: center; gap: 4px; flex: none; }
 #lg-card button.lg-auto-pull {
-  flex: 0 0 auto; height: 28px; padding: 0 11px; border-radius: 999px;
-  border: 1px solid var(--line, rgba(255,255,255,.16)); background: var(--field, #222);
-  color: var(--fg, #eee); font-size: var(--fs-sm); font-weight: 600; cursor: pointer;
-  transition: border-color .15s, color .15s, background-color .15s;
+  height: var(--h-md, 26px); padding: 0 10px; border-radius: var(--r-full, 999px);
+  border: 1px solid var(--control-line, rgba(255,255,255,.12));
+  background: var(--control, #3f3f3f); color: var(--fg);
+  font-size: var(--fs-sm, 11px); font-weight: 600; white-space: nowrap; cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 60ms ease;
 }
 #lg-card button.lg-auto-pull:hover:not(:disabled) {
-  background: var(--surface-hover, rgba(255,255,255,.08));
-  border-color: var(--select, #5cd2ef); color: var(--select, #5cd2ef);
+  background: var(--control-hover, #4a4a4a); border-color: rgba(255,255,255,.22); color: #fff;
 }
-#lg-card button.lg-auto-pull:disabled { opacity: .45; cursor: default; }
+#lg-card button.lg-auto-pull:active:not(:disabled) { transform: translateY(1px); }
+#lg-card button.lg-auto-tb-ic {
+  width: var(--h-md, 26px); height: var(--h-md, 26px); border-radius: var(--r-full, 999px);
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--control-line, rgba(255,255,255,.1));
+  background: var(--control, #3f3f3f); color: var(--fg); cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, transform 60ms ease;
+}
+#lg-card button.lg-auto-tb-ic svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#lg-card button.lg-auto-tb-ic:hover:not(:disabled) { background: var(--control-hover, #4a4a4a); color: #fff; }
+#lg-card button.lg-auto-tb-ic.is-clear:hover:not(:disabled) { background: rgba(255, 115, 120, .2); color: var(--danger, #ff7378); }
+#lg-card button.lg-auto-tb-ic:active:not(:disabled) { transform: translateY(1px); }
 #lg-card button.lg-auto-apply {
-  flex: 1 1 auto; height: 28px; border-radius: 999px; border: 0;
-  background: var(--select, #5cd2ef); color: #151515; font-size: var(--fs-sm);
-  font-weight: 700; cursor: pointer; transition: filter .15s, transform .1s, background-color .15s;
+  width: 100%; height: var(--h-lg, 32px); border-radius: var(--r-full, 999px); border: 0;
+  background: var(--commit, #44BA76); color: var(--commit-ink, #04301a);
+  font-size: var(--fs-md, 13px); font-weight: 600; cursor: pointer;
+  transition: background-color 150ms ease, transform 60ms ease;
 }
 #lg-card button.lg-auto-apply:hover:not(:disabled) {
-  background: var(--select, #5cd2ef); color: #151515; filter: brightness(1.12);
+  background: var(--commit-hover, #4ed487); color: var(--commit-ink, #04301a);
 }
-#lg-card button.lg-auto-apply:active:not(:disabled) { transform: scale(.98); }
-#lg-card button.lg-auto-apply:disabled { opacity: .45; cursor: default; }
+#lg-card button.lg-auto-apply:active:not(:disabled) { transform: translateY(1px); }
+#lg-card button.lg-auto-apply:disabled, #lg-card button.lg-auto-pull:disabled { opacity: .45; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) {
+  #lg-card .lg-auto-textbar, #lg-card button.lg-auto-pull, #lg-card button.lg-auto-tb-ic, #lg-card button.lg-auto-apply { transition: none; }
+}

@@ -728,13 +728,19 @@
         <div class="lg-auto-opts">
           <span class="lg-auto-img" title="Số ô ảnh cho các kiểu rải ảnh">Ảnh <button type="button" id="lg-auto-imgMinus" aria-label="Bớt ảnh">−</button><b id="lg-auto-imgN">3</b><button type="button" id="lg-auto-imgPlus" aria-label="Thêm ảnh">+</button></span>
           <label class="lg-auto-chk" title="Tô khối theo vai trò (tiêu đề / sapo / ảnh) thay vì chữ mẫu"><input type="checkbox" id="lg-auto-block"> Khối màu</label>
-          <label class="lg-auto-chk" title="Giữ nguyên chữ khi chuyển sang artboard hoặc bố cục khác"><input type="checkbox" id="lg-auto-keepText" checked> Giữ chữ</label>
         </div>
-        <div class="lg-auto-actions">
-          <button type="button" class="lg-auto-pull" id="lg-auto-pullText" title="Lấy chữ đang có trên artboard này để giữ nguyên khi chuyển sang artboard khác">Lấy chữ</button>
-          <button type="button" class="lg-auto-apply" id="lg-auto-apply" title="Dựng nguyên bố cục preview (khối ảnh, chữ, màu) lên artboard, bám theo đường lưới">Áp vào artboard</button>
+        <div class="lg-auto-textbar" id="lg-auto-textbar">
+          <div class="lg-auto-tb-info">
+            <span class="lg-auto-tb-badge" id="lg-auto-tbBadge">Chữ mẫu</span>
+            <span class="lg-auto-tb-txt" id="lg-auto-tag"></span>
+          </div>
+          <div class="lg-auto-tb-acts">
+            <button type="button" class="lg-auto-pull" id="lg-auto-pullText" title="Lấy toàn bộ chữ trên artboard này để giữ nguyên khi đổi bố cục hoặc chuyển sang artboard khác">Lấy từ artboard</button>
+            <button type="button" class="lg-auto-tb-ic" id="lg-auto-refreshText" hidden title="Đọc lại chữ vừa sửa trên artboard hiện tại"><svg class="lu" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="rotate-cw"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /></svg></button>
+            <button type="button" class="lg-auto-tb-ic is-clear" id="lg-auto-clearText" hidden title="Thả chữ đang giữ, quay về chữ mẫu"><svg class="lu" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="x"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button>
+          </div>
         </div>
-        <p class="lg-auto-tag" id="lg-auto-tag"></p>
+        <button type="button" class="lg-auto-apply" id="lg-auto-apply" title="Dựng nguyên bố cục preview lên artboard đang chọn, bám theo đường lưới">Áp vào artboard</button>
       </div>
     </div>
     <footer class="foot">
