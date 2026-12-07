@@ -502,9 +502,15 @@
 
   window.LayoutAuto = { buildArtboardJob: buildArtboardJob };
 
+  function sameCustomText(a, b) {
+    if (!a || !b) return false;
+    return a.title === b.title && a.sapo === b.sapo && a.caption === b.caption && a.date === b.date && a.body === b.body;
+  }
+
   function setCustomText(t, abIdx) {
-    A.customText = {
+    var next = {
       isCustom: true,
+      abIndex: typeof abIdx === 'number' ? abIdx : -1,
       groupName: 'Artboard ' + ((abIdx || 0) + 1),
       title: t.title || '',
       sapo: t.sapo || '',
@@ -512,10 +518,30 @@
       date: t.date || '',
       body: t.body || ''
     };
+    var changed = !sameCustomText(A.customText, next);
+    A.customText = next;
     A.keepText = true;
     TEXT = A.customText;
     if (A.sets[A.setIdx]) A.sets[A.setIdx].text = A.customText;
     persist();
+    return changed;
+  }
+
+  var syncingText = false;
+  function syncActiveArtboardText() {
+    if (!A.keepText || syncingText || !last || !last.ab) return;
+    var B = window.Bridge;
+    if (!B || !B.available || !B.layoutGridReadText) return;
+    var curAb = typeof last.ab.i === 'number' ? last.ab.i : -1;
+    // Sync from active artboard if it has text (updates edited copy like "Hà Nội 1" in preview;
+    // if active artboard is empty, keeps previously captured text from another artboard)
+    syncingText = true;
+    B.layoutGridReadText({ abIndex: curAb }).then(function (rt) {
+      syncingText = false;
+      if (rt && rt.ok && rt.text && A.keepText) {
+        if (setCustomText(rt.text, rt.artboard)) render();
+      }
+    }, function () { syncingText = false; });
   }
 
   function applyToArtboard() {
@@ -530,8 +556,10 @@
     if (btn) btn.disabled = true;
     setNote('Đang dựng bố cục lên artboard…');
 
-    var ensureText = (A.keepText && !A.customText && B.layoutGridReadText)
-      ? B.layoutGridReadText({ abIndex: (last.ab && typeof last.ab.i === 'number') ? last.ab.i : -1 }).then(function (rt) {
+    var curAb = (last.ab && typeof last.ab.i === 'number') ? last.ab.i : -1;
+    var shouldRead = A.keepText && B.layoutGridReadText && (!A.customText || A.customText.abIndex === curAb);
+    var ensureText = shouldRead
+      ? B.layoutGridReadText({ abIndex: curAb }).then(function (rt) {
           if (rt && rt.ok && rt.text) {
             setCustomText(rt.text, rt.artboard);
             render();
@@ -596,5 +624,8 @@
   $('next').onclick = function () { if (A.setIdx < A.sets.length - 1) { A.setIdx++; A.pick = 0; render(); } };
   if ($('pullText')) $('pullText').onclick = pullTextFromArtboard;
   if ($('apply')) $('apply').onclick = applyToArtboard;
+  var lgCard = document.getElementById('lg-card');
+  if (lgCard) lgCard.addEventListener('mouseenter', syncActiveArtboardText);
+  window.addEventListener('focus', syncActiveArtboardText);
   render();
 }());

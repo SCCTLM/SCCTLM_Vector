@@ -148,17 +148,24 @@
 #lg-card .lg-auto-actions {
   display: flex; align-items: center; gap: 6px; margin-top: 6px;
 }
-#lg-card .lg-auto-pull {
+#lg-card button.lg-auto-pull {
   flex: 0 0 auto; height: 28px; padding: 0 11px; border-radius: 999px;
   border: 1px solid var(--line, rgba(255,255,255,.16)); background: var(--field, #222);
   color: var(--fg, #eee); font-size: var(--fs-sm); font-weight: 600; cursor: pointer;
+  transition: border-color .15s, color .15s, background-color .15s;
 }
-#lg-card .lg-auto-pull:hover:not(:disabled) { border-color: var(--select, #5cd2ef); color: var(--select, #5cd2ef); }
-#lg-card .lg-auto-pull:disabled { opacity: .45; cursor: default; }
-#lg-card .lg-auto-apply {
+#lg-card button.lg-auto-pull:hover:not(:disabled) {
+  background: var(--surface-hover, rgba(255,255,255,.08));
+  border-color: var(--select, #5cd2ef); color: var(--select, #5cd2ef);
+}
+#lg-card button.lg-auto-pull:disabled { opacity: .45; cursor: default; }
+#lg-card button.lg-auto-apply {
   flex: 1 1 auto; height: 28px; border-radius: 999px; border: 0;
   background: var(--select, #5cd2ef); color: #151515; font-size: var(--fs-sm);
-  font-weight: 700; cursor: pointer; transition: opacity .15s, transform .1s;
+  font-weight: 700; cursor: pointer; transition: filter .15s, transform .1s, background-color .15s;
 }
-#lg-card .lg-auto-apply:hover:not(:disabled) { opacity: .92; }
-#lg-card .lg-auto-apply:disabled { opacity: .45; cursor: default; }
+#lg-card button.lg-auto-apply:hover:not(:disabled) {
+  background: var(--select, #5cd2ef); color: #151515; filter: brightness(1.12);
+}
+#lg-card button.lg-auto-apply:active:not(:disabled) { transform: scale(.98); }
+#lg-card button.lg-auto-apply:disabled { opacity: .45; cursor: default; }

@@ -38,17 +38,23 @@
       var base = global.location.href.replace(/[?#].*$/, '').replace(/[^\/]*$/, '').replace(/^file:\/\/\/?/, '');
       base = decodeURIComponent(base);
       if (!/^[A-Za-z]:/.test(base)) base = '/' + base;
-      engineLoaded = rawEval('$.evalFile(File(' + jsonText(base + 'jsx/engine.jsx') + '));"ok"').then(function (r) {
-        if (r === 'EvalScript error.') { engineLoaded = null; throw new Error('Không tải được engine xuất'); }
+      var evalExpr = '(function(){try{$.evalFile(File(' + jsonText(base + 'jsx/engine.jsx') + '));return "ok";}catch(e){return "LOAD_ERR:"+(e&&e.message?e.message:String(e));}})()';
+      engineLoaded = rawEval(evalExpr).then(function (r) {
+        if (r !== 'ok') { engineLoaded = null; throw new Error('Không tải được engine: ' + r); }
       });
     }
     return engineLoaded;
   }
 
-  function evalScript(code) {
+  function evalScript(code, retried) {
     return new Promise(function (resolve, reject) {
       if (!cs) { reject(new Error('Không có kết nối CEP')); return; }
       loadEngine().then(function () { return rawEval(code); }).then(function (result) {
+        if (!retried && typeof result === 'string' && /is not a function/i.test(result)) {
+          engineLoaded = null;
+          evalScript(code, true).then(resolve, reject);
+          return;
+        }
         if (result === 'EvalScript error.') { reject(new Error('Lỗi script Illustrator')); return; }
         try { resolve(JSON.parse(result)); }
         catch (e) { reject(new Error('Engine trả về kết quả không hợp lệ: ' + result)); }
