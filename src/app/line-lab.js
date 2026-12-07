@@ -75,6 +75,8 @@
 
   var srcImage = null;
   var srcReq = 0;
+  var manualSrc = false;
+  var switchingToManual = false;
   var sel = null;
   var maskCanvas = document.createElement('canvas');
   maskCanvas.width = maskCanvas.height = MASK;
@@ -1500,8 +1502,8 @@
   });
 
   var syncBtn = $('lnl-sync');
-  // Reading the selected text frame needs a host engine; without one the toggle would only lock the text box.
-  var canSync = !!(window.Bridge && window.Bridge.available && window.Bridge.typeLabPeek && window.Bridge.typeLabGet);
+  // Reading the selected text frame into "Gõ chữ" requires a dedicated text-sync engine.
+  var canSync = !!(window.Bridge && window.Bridge.available && window.Bridge.typeLabTextSync);
   syncBtn.hidden = !canSync;
   syncBtn.addEventListener('click', function () {
     if (!canSync) return;
@@ -1821,11 +1823,16 @@
       var img = new Image();
       img.onload = function () {
         if (my !== srcReq) return;
+        manualSrc = true;
         srcImage = img;
         $('lnl-src-note').textContent = 'Đang dùng: ' + file.name;
         var sb = $('lnl-samples').querySelectorAll('.lnl-sample');
         for (var q = 0; q < sb.length; q++) { sb[q].classList.remove('on'); sb[q].setAttribute('aria-checked', 'false'); }
-        if (state.src !== 'sel') $('lnl-src').querySelector('[data-v="sel"]').click();
+        if (state.src !== 'sel') {
+          switchingToManual = true;
+          $('lnl-src').querySelector('[data-v="sel"]').click();
+          switchingToManual = false;
+        }
         buildMask();
         schedule();
         notice('Đã tải ' + file.name);
@@ -1942,10 +1949,12 @@
     srcNote.hidden = false;
     var selState = function (r) { return !r || r.hasDoc === false ? 'nodoc' : (r.count ? 'sel:' + r.key : 'empty'); };
     var useSelection = function (res, key) {
+      if (state.src !== 'sel') return;
       if (key !== 'nodoc' && key !== 'empty' && res && res.ok && res.svg) {
+        manualSrc = false;
         var img = new Image(), my = ++srcReq;
         img.onload = function () {
-          if (selKey !== key || my !== srcReq) return;
+          if (selKey !== key || my !== srcReq || state.src !== 'sel') return;
           srcImage = img;
           for (var b = 0; b < sampleBtns.length; b++) { sampleBtns[b].classList.remove('on'); sampleBtns[b].setAttribute('aria-checked', 'false'); }
           srcNote.textContent = 'Đang dùng: vùng chọn · ' + (res.name || (res.count + ' hình'));
@@ -1955,25 +1964,64 @@
         img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(res.svg);
         return;
       }
-      loadSample(lastSample, (key === 'nodoc' ? 'Chưa mở tài liệu' : 'Chưa chọn hình trên artboard') +
-        ' · đang dùng mẫu ' + lastSample.getAttribute('data-name'));
+      if (manualSrc && (key === 'nodoc' || key === 'empty')) return;
+      var fallbackMsg;
+      if (key === 'nodoc') fallbackMsg = 'Chưa mở tài liệu';
+      else if (key === 'empty') fallbackMsg = 'Chưa chọn hình trên artboard';
+      else if (res && res.tooMany) fallbackMsg = 'Đang chọn quá nhiều đối tượng (>50)';
+      else fallbackMsg = 'Đối tượng đang chọn chưa hỗ trợ xem trước';
+      loadSample(lastSample, fallbackMsg + ' · đang dùng mẫu ' + lastSample.getAttribute('data-name'));
+    };
+    var WATCH_MS = 500, watchTimer = null;
+    var canWatch = function () { return !document.hidden && card.offsetParent !== null && state.src === 'sel'; };
+    var stopWatch = function () {
+      if (watchTimer !== null) { clearTimeout(watchTimer); watchTimer = null; }
+    };
+    var scheduleWatch = function () {
+      stopWatch();
+      if (canWatch()) watchTimer = setTimeout(pollSelection, WATCH_MS);
     };
     var pollSelection = function () {
-      if (selBusy || document.hidden || card.offsetParent === null) return;
+      stopWatch();
+      if (selBusy || !canWatch()) return;
       selBusy = true;
-      var done = function () { selBusy = false; };
+      var done = function () { selBusy = false; scheduleWatch(); };
       selHost.peek().then(function (p) {
+        if (!canWatch()) { done(); return; }
         var key = selState(p);
         if (!p || !p.ok || key === selKey) { done(); return; }
-        selKey = key;
-        if (key === 'nodoc' || key === 'empty') { useSelection(p, key); done(); return; }
-        return selHost.get().then(function (g) { done(); if (selKey === key) useSelection(g, key); });
+        if (key === 'nodoc' || key === 'empty') {
+          selKey = key;
+          useSelection(p, key);
+          done();
+          return;
+        }
+        return selHost.get().then(function (g) {
+          if (canWatch()) {
+            selKey = key;
+            useSelection(g, key);
+          }
+          done();
+        });
       }).then(null, function () { done(); });
     };
-    // Event-driven refresh only: a background timer would keep waking Illustrator while the user draws.
+    // Chained O(1) peek only while visible in Vùng chọn mode; heavy SVG fetch runs only when the selection key changes.
     card.addEventListener('mouseenter', pollSelection);
     window.addEventListener('focus', pollSelection);
-    document.addEventListener('tab-changed', function () { setTimeout(pollSelection, 0); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) stopWatch(); else pollSelection();
+    });
+    document.addEventListener('tab-changed', function () {
+      stopWatch();
+      setTimeout(pollSelection, 0);
+    });
+    var srcGroup = $('lnl-src');
+    if (srcGroup) {
+      srcGroup.addEventListener('click', function () {
+        if (switchingToManual) { scheduleWatch(); return; }
+        if (state.src === 'sel') pollSelection(); else stopWatch();
+      });
+    }
     pollSelection();
   }
 })();

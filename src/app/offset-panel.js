@@ -200,8 +200,68 @@
   var shapeBusy = false;
   var detectBusy = false;
   var inspectBusy = false;
+  var peekBusy = false;
+  var lastPeekKey = null;
+  var watchTimer = null;
+  var WATCH_MS = 500;
   var lastHoverInspect = 0;
   var HOVER_COOLDOWN_MS = 1000;
+
+  function canWatch() {
+    if (document.hidden || !isDailyTab() || !global.Bridge || !global.Bridge.typeLabPeek) return false;
+    var svg = $('offset-preview-svg');
+    return !svg || svg.offsetParent !== null;
+  }
+
+  function stopWatch() {
+    if (watchTimer !== null) {
+      clearTimeout(watchTimer);
+      watchTimer = null;
+    }
+  }
+
+  function scheduleWatch() {
+    stopWatch();
+    if (canWatch()) watchTimer = setTimeout(watchTick, WATCH_MS);
+  }
+
+  // Lightweight O(1) peek chained after completion; only runs heavy offsetInspect when the selection changes.
+  function watchTick() {
+    stopWatch();
+    if (!canWatch()) return;
+    if (peekBusy || inspectBusy) { scheduleWatch(); return; }
+    peekBusy = true;
+    var done = function () { peekBusy = false; scheduleWatch(); };
+    global.Bridge.typeLabPeek().then(function (p) {
+      if (!canWatch() || inspectBusy) { done(); return; }
+      if (p && p.ok) {
+        var key = p.hasDoc === false ? 'nodoc' : (p.count ? 'sel:' + p.key : 'empty');
+        if (lastPeekKey === null) {
+          // Baseline after init/tab-changed inspectSelection() without a duplicate inspect call.
+          lastPeekKey = key;
+          done();
+          return;
+        }
+        if (key !== lastPeekKey) {
+          peekBusy = false;
+          var req = inspectSelection();
+          if (req && typeof req.then === 'function') {
+            req.then(function (ok) {
+              if (ok) lastPeekKey = key;
+              scheduleWatch();
+            }, function () {
+              scheduleWatch();
+            });
+            return;
+          }
+          lastPeekKey = key;
+          scheduleWatch();
+          return;
+        }
+      }
+      done();
+    }).catch(function () { done(); });
+  }
 
   function isDailyTab() {
 
@@ -290,9 +350,9 @@
 
     if (global.Bridge.offsetInspect) {
       inspectBusy = true;
-      global.Bridge.offsetInspect().then(function (res) {
+      return global.Bridge.offsetInspect().then(function (res) {
         inspectBusy = false;
-        if (!res || !res.ok) return;
+        if (!res || !res.ok) return false;
 
         if (!res.hasSelection) {
           if (state.editing) exitEditMode();
@@ -301,7 +361,7 @@
             applyShape(sample);
             updatePreview();
           }
-          return;
+          return true;
         }
 
         // 1. Process offset detection
@@ -319,10 +379,11 @@
           applyShape(next);
           updatePreview();
         }
+        return true;
       }).catch(function () {
         inspectBusy = false;
+        return false;
       });
-      return;
     }
 
     refreshShape();
@@ -570,18 +631,34 @@
     var outlinePath = $('offset-preview-outline-path');
     sample.d = outlinePath && outlinePath.getAttribute ? outlinePath.getAttribute('d') : null;
     inspectSelection();
-    if (typeof global.addEventListener === 'function') global.addEventListener('focus', inspectSelection);
+    scheduleWatch();
+    if (typeof global.addEventListener === 'function') {
+      global.addEventListener('focus', function () {
+        inspectSelection();
+        scheduleWatch();
+      });
+    }
     if (typeof document.addEventListener === 'function') {
       document.addEventListener('visibilitychange', function () {
-        if (!document.hidden) inspectSelection();
+        if (document.hidden) {
+          stopWatch();
+        } else {
+          inspectSelection();
+          scheduleWatch();
+        }
       });
       document.addEventListener('tab-changed', function (e) {
-        if (!e || !e.detail || isDailyTab()) inspectSelection();
+        stopWatch();
+        if (!e || !e.detail || isDailyTab()) {
+          inspectSelection();
+          scheduleWatch();
+        }
       });
     }
     var cardEl = document.querySelector ? document.querySelector('.offset-lab-card') : null;
     if (cardEl && typeof cardEl.addEventListener === 'function') {
       cardEl.addEventListener('mouseenter', function () {
+        scheduleWatch();
         var now = Date.now();
         if (now - lastHoverInspect < HOVER_COOLDOWN_MS) return;
         lastHoverInspect = now;
