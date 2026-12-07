@@ -192,6 +192,7 @@ test('LayoutAuto.moduleGrid snaps thirds (3x3), phi (Golden Ratio), and center (
       createElementNS: noopEl
     },
     window: null,
+    addEventListener() {},
     localStorage: { getItem: () => null, setItem() {} },
     ChuMau: { pick: () => ({ groupName: 'Test', title: 'T', sapo: 'S', caption: 'C' }) }
   };
