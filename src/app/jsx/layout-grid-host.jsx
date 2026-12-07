@@ -201,15 +201,24 @@ var SCCTLMLayout = (function () {
     return String(s || "").replace(/^\s+|\s+$/g, "");
   }
 
+  function collectSelTexts(items, out) {
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      if (!it) continue;
+      try {
+        if (it.typename === "TextFrame") out.push(it);
+        else if (it.typename === "GroupItem" && it.pageItems) collectSelTexts(it.pageItems, out);
+      } catch (e) {}
+    }
+  }
+
   function collectTextFramesInRect(doc, rect) {
     var L = rect[0] - 5, T = rect[1] + 5, R = rect[2] + 5, B = rect[3] - 5;
     var out = [], i, tf, gb, cx, cy, txt, sz, nm;
     var src = [];
     try {
       if (doc.selection && doc.selection.length && doc.selection.typename !== "TextRange") {
-        for (i = 0; i < doc.selection.length; i++) {
-          if (doc.selection[i] && doc.selection[i].typename === "TextFrame") src.push(doc.selection[i]);
-        }
+        collectSelTexts(doc.selection, src);
       }
     } catch (e) {}
     var fromSel = src.length > 0;
@@ -221,7 +230,7 @@ var SCCTLMLayout = (function () {
       try {
         if (tf.hidden) continue;
         if (tf.layer && !tf.layer.visible) continue;
-        txt = trimStr(tf.contents);
+        txt = trimStr(String(tf.contents || "").replace(/\r\n?/g, "\n"));
         if (!txt) continue;
         gb = tf.geometricBounds;
         if (!fromSel && gb && gb.length >= 4) {

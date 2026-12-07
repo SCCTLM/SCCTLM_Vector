@@ -96,11 +96,15 @@
   var saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { saved = {}; }
   var A = { open: saved.open !== false, style: saved.style || 'free', imgs: saved.imgs === undefined ? 3 : saved.imgs, ws: 15, block: !!saved.block,
-    keepText: saved.keepText !== false, customText: null,
+    keepText: saved.keepText !== false, customText: saved.customText || null,
     seed: (Date.now() % 100000) + 1, sets: [], setIdx: -1, pick: 0, locked: [], on: {} };
   ARCH.forEach(function (a) { A.on[a.id] = true; });
   var STYLE = { free: { img: null, name: 'Tự do' }, image: { img: 0.6, name: 'Ảnh chủ đạo' }, balance: { img: 0.4, name: 'Cân bằng' }, text: { img: 0.05, name: 'Chữ chủ đạo' } };
-  function persist() { try { localStorage.setItem(KEY, JSON.stringify({ open: A.open, style: A.style, imgs: A.imgs, block: A.block, keepText: A.keepText })); } catch (e) {   } }
+  function persist() { try { localStorage.setItem(KEY, JSON.stringify({ open: A.open, style: A.style, imgs: A.imgs, block: A.block, keepText: A.keepText, customText: A.customText })); } catch (e) {   } }
+  function activeText() {
+    if (A.keepText && A.customText) return A.customText;
+    return (A.sets[A.setIdx] && A.sets[A.setIdx].text) || TEXT;
+  }
   function rng(seed) { var s = seed >>> 0; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
   function sameRect(a, b) { return a.type === b.type && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h; }
 
@@ -221,7 +225,8 @@
       } else {
         if (b.box) el('rect', { x: r.x - 3, y: r.y - 3, width: r.w + 6, height: r.h + 6, fill: '#fff' }, grp);
         var col = b.box ? '#111' : ink;
-        var txt = b.type === 'title' ? TEXT.title : (b.type === 'sapo' ? TEXT.sapo : (b.type === 'date' ? (TEXT.date || DATE) : ''));
+        var isCustom = !!(TEXT && TEXT.isCustom);
+        var txt = b.type === 'title' ? (TEXT.title || '') : (b.type === 'sapo' ? (TEXT.sapo || '') : (b.type === 'date' ? (TEXT.date || (isCustom ? '' : DATE)) : ''));
         if (b.rotate) {
           var rg = el('g', { transform: 'translate(' + r.x + ' ' + (r.y + r.h) + ') rotate(-90)' }, grp);
           var fsr = b.type === 'title' ? Math.min(r.w * 0.62, (r.h * 1.1) / Math.max(6, (txt || '').length * 0.52)) : Math.min(r.w * 0.4, 13);
@@ -291,7 +296,7 @@
 
   function drawInto(parent, g, lay, big, mode) {
     W = 595; PH = g.H; LEAD = Math.max(8, Math.min(16, g.rowH / 3));
-    TEXT = (A.sets[A.setIdx] && A.sets[A.setIdx].text) || TEXT;
+    TEXT = activeText();
     var grp = el('g', { transform: 'scale(' + g.k + ')', 'class': 'lg-auto-layer' }, parent);
     drawLayout(grp, g, lay, big, mode);
     return grp;
@@ -348,11 +353,27 @@
   }
   function regen() { if (!last) return; newSet(moduleGrid(last)); persist(); render(); }
 
+  var lastAbIdx = null;
   document.addEventListener('layoutgrid-drawn', function (e) {
+    var prevAb = lastAbIdx;
     last = e.detail;
+    var curAb = (last && last.ab && typeof last.ab.i === 'number') ? last.ab.i : null;
+    lastAbIdx = curAb;
+    // Auto-capture real text from the artboard we just switched away from when Keep Text is ON
+    if (A.keepText && !A.customText && prevAb !== null && curAb !== null && prevAb !== curAb) {
+      var B = window.Bridge;
+      if (B && B.available && B.layoutGridReadText) {
+        B.layoutGridReadText({ abIndex: prevAb }).then(function (r) {
+          if (r && r.ok && r.text && !A.customText && A.keepText) {
+            setCustomText(r.text, r.artboard);
+            render();
+          }
+        }, function () {});
+      }
+    }
     var g = moduleGrid(last), key = g.cx.length + 'x' + g.cy.length;
     if (key !== gridKey || !A.sets.length) {
-      var prevText = A.customText || (A.sets[A.setIdx] && A.sets[A.setIdx].text) || null;
+      var prevText = activeText();
       if (prevText) TEXT = prevText;
       gridKey = key; A.sets = []; A.setIdx = -1;
       newSet(g, { preserve: true });
@@ -428,20 +449,22 @@
         items.push({ kind: 'rect', name: 'Nen chu', x: s(r.x - 3), y: s(r.y - 3), w: s(r.w + 6), h: s(r.h + 6), fill: '#FFFFFF' });
       }
       var col = b.box ? '#111111' : ink;
-      var txt = b.type === 'title' ? tx.title : (b.type === 'sapo' ? tx.sapo : (b.type === 'date' ? (tx.date || DATE) : ''));
+      var isCustom = !!(tx && tx.isCustom);
+      var txt = b.type === 'title' ? (tx.title || '') : (b.type === 'sapo' ? (tx.sapo || '') : (b.type === 'date' ? (tx.date || (isCustom ? '' : DATE)) : ''));
       if (b.type === 'title' || b.type === 'sapo' || b.type === 'date') {
+        if (!txt) return;
         var fs;
         if (b.rotate) {
-          fs = b.type === 'title' ? Math.min(r.w * 0.62, (r.h * 1.1) / Math.max(6, (txt || '').length * 0.52)) : Math.min(r.w * 0.4, 13);
+          fs = b.type === 'title' ? Math.min(r.w * 0.62, (r.h * 1.1) / Math.max(6, txt.length * 0.52)) : Math.min(r.w * 0.4, 13);
         } else if (b.type === 'title') {
-          fs = b.bleed ? Math.min(r.h * 0.42, (2 * vW * 1.1) / Math.max(6, (txt || '').length * 0.55)) : (b.stagger ? Math.min(r.h / 4.2, r.w / 8) : Math.min(r.h * 0.36, r.w / 8.5));
+          fs = b.bleed ? Math.min(r.h * 0.42, (2 * vW * 1.1) / Math.max(6, txt.length * 0.55)) : (b.stagger ? Math.min(r.h / 4.2, r.w / 8) : Math.min(r.h * 0.36, r.w / 8.5));
         } else {
           fs = b.type === 'date' ? Math.max(9, Math.min(15, r.w / 10)) : Math.max(8, Math.min(12, r.w / 16));
         }
         items.push({
           kind: 'text', name: b.type,
           x: s(r.x), y: s(r.y), w: s(r.w), h: s(r.h),
-          text: txt || tx.sapo || '',
+          text: txt,
           fontSize: Math.max(6, s(fs)),
           color: b.type === 'sapo' && !b.box && !hasBg ? '#333333' : col,
           bold: b.type === 'title' || b.type === 'date',
@@ -479,6 +502,22 @@
 
   window.LayoutAuto = { buildArtboardJob: buildArtboardJob };
 
+  function setCustomText(t, abIdx) {
+    A.customText = {
+      isCustom: true,
+      groupName: 'Artboard ' + ((abIdx || 0) + 1),
+      title: t.title || '',
+      sapo: t.sapo || '',
+      caption: t.caption || '',
+      date: t.date || '',
+      body: t.body || ''
+    };
+    A.keepText = true;
+    TEXT = A.customText;
+    if (A.sets[A.setIdx]) A.sets[A.setIdx].text = A.customText;
+    persist();
+  }
+
   function applyToArtboard() {
     var statusEl = document.getElementById('lg-status');
     var setNote = function (msg) { if (statusEl) statusEl.textContent = msg; };
@@ -487,15 +526,27 @@
     if (!B || !B.available || !B.layoutGridApplyLayout) { setNote('Chưa kết nối Illustrator.'); return; }
     var set = A.sets[A.setIdx];
     var lay = set[A.pick];
-    var job = buildArtboardJob(last, lay, set.text, A.block);
     var btn = $('apply');
     if (btn) btn.disabled = true;
     setNote('Đang dựng bố cục lên artboard…');
-    B.layoutGridApplyLayout(job).then(function (r) {
-      if (btn) btn.disabled = false;
-      if (r && r.ok) setNote('Đã áp bố cục “' + job.archName + '” (' + (r.items || job.items.length) + ' đối tượng). Ctrl+Z để hoàn tác.');
-      else setNote((r && (r.msg || r.reason)) || 'Không áp được bố cục lên artboard.');
-    }, function (e) {
+
+    var ensureText = (A.keepText && !A.customText && B.layoutGridReadText)
+      ? B.layoutGridReadText({ abIndex: (last.ab && typeof last.ab.i === 'number') ? last.ab.i : -1 }).then(function (rt) {
+          if (rt && rt.ok && rt.text) {
+            setCustomText(rt.text, rt.artboard);
+            render();
+          }
+        }, function () {})
+      : Promise.resolve();
+
+    ensureText.then(function () {
+      var job = buildArtboardJob(last, lay, activeText(), A.block);
+      return B.layoutGridApplyLayout(job).then(function (r) {
+        if (btn) btn.disabled = false;
+        if (r && r.ok) setNote('Đã áp bố cục “' + job.archName + '” (' + (r.items || job.items.length) + ' đối tượng). Ctrl+Z để hoàn tác.');
+        else setNote((r && (r.msg || r.reason)) || 'Không áp được bố cục lên artboard.');
+      });
+    }).then(null, function (e) {
       if (btn) btn.disabled = false;
       setNote('Lỗi: ' + (e && e.message || e));
     });
@@ -516,19 +567,7 @@
         setNote((r && (r.msg || r.reason)) || 'Không tìm thấy khung chữ nào trên artboard này.');
         return;
       }
-      var t = r.text;
-      A.customText = {
-        groupName: 'Artboard ' + ((r.artboard || 0) + 1),
-        title: t.title || '',
-        sapo: t.sapo || '',
-        caption: t.caption || '',
-        date: t.date || '',
-        body: t.body || ''
-      };
-      A.keepText = true;
-      TEXT = A.customText;
-      if (A.sets[A.setIdx]) A.sets[A.setIdx].text = A.customText;
-      persist();
+      setCustomText(r.text, r.artboard);
       render();
       setNote('Đã giữ ' + r.count + ' khung chữ từ Artboard ' + ((r.artboard || 0) + 1) + '. Chuyển sang artboard khác rồi bấm Áp vào artboard.');
     }, function (e) {

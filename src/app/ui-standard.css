@@ -118,6 +118,9 @@ body.std-v2 .pdf-modes > button, body.std-v2 #lg-card .seg > *, body.std-v2 #lg-
   height: 22px !important; min-height: 0 !important; margin: 0 !important; border: 0 !important; border-radius: var(--r-full) !important;
   font-size: var(--fs-sm); line-height: 22px; padding-top: 0 !important; padding-bottom: 0 !important;
 }
+body.std-v2 #lg-card .seg span {
+  height: 22px !important; line-height: 22px !important; padding: 0 6px !important; box-sizing: border-box !important;
+}
 body.std-v2 .pdf-modes > button .pdf-mode-icon { width: 14px !important; height: 14px !important; }
 body.std-v2 .offset-mode-toggle { height: 24px !important; padding: 3px !important; border: 0 !important; gap: 0 !important; box-sizing: border-box !important; }
 body.std-v2 .offset-mode-toggle > button { height: 18px !important; min-height: 0 !important; border: 0 !important; font-size: var(--fs-sm); line-height: 18px; }
