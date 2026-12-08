@@ -709,7 +709,18 @@
           <span class="lg-auto-img" title="Số ô ảnh cho các kiểu rải ảnh">Ảnh <button type="button" id="lg-auto-imgMinus" aria-label="Bớt ảnh">−</button><b id="lg-auto-imgN">3</b><button type="button" id="lg-auto-imgPlus" aria-label="Thêm ảnh">+</button></span>
           <label class="lg-auto-chk" title="Tô khối theo vai trò (tiêu đề / sapo / ảnh) thay vì chữ mẫu"><input type="checkbox" id="lg-auto-block"> Khối màu</label>
         </div>
-        <p class="lg-auto-tag" id="lg-auto-tag"></p>
+        <div class="lg-auto-textbar" id="lg-auto-textbar">
+          <div class="lg-auto-tb-info">
+            <span class="lg-auto-tb-badge" id="lg-auto-tbBadge">Chữ mẫu</span>
+            <span class="lg-auto-tb-txt" id="lg-auto-tag"></span>
+          </div>
+          <div class="lg-auto-tb-acts">
+            <button type="button" class="lg-auto-pull" id="lg-auto-pullText" title="Lấy toàn bộ chữ trên artboard này để giữ nguyên khi đổi bố cục hoặc chuyển sang artboard khác">Lấy từ artboard</button>
+            <button type="button" class="lg-auto-tb-ic" id="lg-auto-refreshText" hidden title="Đọc lại chữ vừa sửa trên artboard hiện tại"><svg class="lu" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="rotate-cw"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /></svg></button>
+            <button type="button" class="lg-auto-tb-ic is-clear" id="lg-auto-clearText" hidden title="Thả chữ đang giữ, quay về chữ mẫu"><svg class="lu" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="x"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button>
+          </div>
+        </div>
+        <button type="button" class="lg-auto-apply" id="lg-auto-apply" title="Dựng nguyên bố cục preview lên artboard đang chọn, bám theo đường lưới">Áp vào artboard</button>
       </div>
     </div>
     <footer class="foot">
@@ -1351,8 +1362,9 @@
     </div>
 
     <div class="lnl-apply-row">
-      <button type="button" id="lnl-apply" class="primary offset-apply-btn" title="Tải ảnh PNG từ khung xem trước">Tải PNG</button>
-      <button type="button" id="lnl-svg" class="offset-apply-btn lnl-svg-btn" data-modes="sticker" title="Tải sticker dạng vector SVG (mở được trong Illustrator)">Tải SVG</button>
+      <button type="button" id="lnl-insert" class="primary offset-apply-btn" title="Chèn trực tiếp kết quả dạng đường path vector chỉnh sửa được vào artboard Illustrator">Chèn vào Artboard</button>
+      <button type="button" id="lnl-apply" class="offset-apply-btn lnl-svg-btn" title="Tải ảnh PNG từ khung xem trước">PNG</button>
+      <button type="button" id="lnl-svg" class="offset-apply-btn lnl-svg-btn" data-modes="sticker" title="Tải sticker dạng vector SVG (mở được trong Illustrator)">SVG</button>
     </div>
   </section>
 
@@ -1407,7 +1419,6 @@
           <option value="1024">1024 · visionOS</option>
         </optgroup>
       </select>
-      <button type="button" id="se-icon-make" class="offset-apply-btn lnl-svg-btn se-icon-make" title="Tạo siêu elip mới, không cần chọn hình">Tạo</button>
     </div>
     <div class="offset-slider-row se-row">
       <label class="offset-label lnl-label" for="se-n-input">Giá trị n</label>
@@ -1430,7 +1441,8 @@
 
     <div class="lnl-apply-row se-actions">
       <button type="button" id="se-restore" class="offset-apply-btn lnl-svg-btn se-restore" title="Đưa các hình đang chọn về hình gốc">Khôi phục</button>
-      <button type="button" id="se-apply" class="primary offset-apply-btn se-apply">Áp dụng <kbd>Enter</kbd></button>
+      <button type="button" id="se-apply" class="offset-apply-btn lnl-svg-btn se-apply" title="Áp dụng siêu elip lên hình đang chọn">Áp dụng</button>
+      <button type="button" id="se-icon-make" class="primary offset-apply-btn se-icon-make" title="Tạo siêu elip mới, không cần chọn hình">Tạo</button>
     </div>
     <div class="se-foot">
       <button type="button" id="se-live" class="se-live on" aria-pressed="true" title="Xem trực tiếp trên artboard: mỗi lần đổi thông số là một bước Ctrl+Z"><span class="se-live-dot"></span>Trực tiếp</button>
@@ -1460,10 +1472,23 @@
 
     <div class="pdf-box pdf-folder">
       <div class="pdf-folder-row" title="Thư mục tìm">
-        <svg class="exp-folder-ic lu" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="search"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
-        <input id="rl-dir" type="text" spellcheck="false" aria-label="Thư mục tìm thêm" placeholder="Đang tự tìm · thêm thư mục" title="Không bắt buộc: Relink tự tìm ở nhiều nơi; chọn thêm thư mục nếu ảnh nằm chỗ khác">
+        <svg class="exp-folder-ic lu" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="folder-search"><path d="M10.7 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v4.1" /><path d="m21 21-1.9-1.9" /><circle cx="17" cy="17" r="3" /></svg>
+        <input id="rl-dir" type="text" spellcheck="false" aria-label="Thư mục tìm thêm" placeholder="Tự tìm toàn ổ · thêm thư mục" title="Chọn thêm thư mục ưu tiên nếu ảnh nằm chỗ khác">
         <button type="button" id="rl-browse" class="pdf-pill pdf-pill-btn">Chọn</button>
       </div>
+      <div class="rl-search-row" title="Tìm tức thì toàn ổ đĩa theo tên file hoặc tên thư mục (kiểu Everything)">
+        <svg class="exp-folder-ic lu" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="search"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+        <input id="rl-search" type="text" spellcheck="false" aria-label="Tìm nhanh file toàn ổ" placeholder="Tìm nhanh toàn ổ (tên / thư mục)…">
+        <div class="rl-smode" id="rl-smode" role="radiogroup" aria-label="Tìm theo">
+          <button type="button" class="rl-smode-btn on" data-sm="name" title="Tìm theo tên file">Tên</button>
+          <button type="button" class="rl-smode-btn" data-sm="folder" title="Tìm theo tên thư mục">Thư mục</button>
+        </div>
+      </div>
+      <div class="rl-index-bar">
+        <span class="rl-index-info" id="rl-index-info">Chỉ mục: đang khởi tạo…</span>
+        <button type="button" id="rl-reindex" class="rl-index-btn" title="Đánh chỉ mục lại toàn bộ ổ đĩa">Quét ổ đĩa</button>
+      </div>
+      <div class="rl-live-results" id="rl-live-results" hidden></div>
       <div class="offset-options-row rl-opts">
         <label class="offset-opt-label" title="Quét cả các thư mục con">
           <input type="checkbox" id="rl-opt-sub" checked><svg class="lu ui-ic" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" data-lucide="folder-tree"><path d="M20 10a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2.5a1 1 0 0 1-.8-.4l-.9-1.2A1 1 0 0 0 15 3h-2a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1Z" /> <path d="M20 21a1 1 0 0 0 1-1v-3a1 1 0 0 0-1-1h-2.9a1 1 0 0 1-.88-.55l-.42-.85a1 1 0 0 0-.92-.6H13a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1Z" /> <path d="M3 5a2 2 0 0 0 2 2h3" /> <path d="M3 3v13a2 2 0 0 0 2 2h3" /></svg> Thư mục con
@@ -1732,7 +1757,9 @@
   <script src="superellipse-panel.js"></script>
   <script src="holo.js"></script>
   <script src="sticker.js"></script>
+  <script src="type-lab-vector.js"></script>
   <script src="line-lab.js"></script>
+  <script src="relink-indexer.js"></script>
   <script src="relink-panel.js"></script>
   <script src="text-swap.js"></script>
   <script src="text-swap-panel.js"></script>

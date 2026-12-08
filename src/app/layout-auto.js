@@ -96,10 +96,15 @@
   var saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { saved = {}; }
   var A = { open: saved.open !== false, style: saved.style || 'free', imgs: saved.imgs === undefined ? 3 : saved.imgs, ws: 15, block: !!saved.block,
+    keepText: saved.keepText !== false, customText: saved.customText || null,
     seed: (Date.now() % 100000) + 1, sets: [], setIdx: -1, pick: 0, locked: [], on: {} };
   ARCH.forEach(function (a) { A.on[a.id] = true; });
   var STYLE = { free: { img: null, name: 'Tự do' }, image: { img: 0.6, name: 'Ảnh chủ đạo' }, balance: { img: 0.4, name: 'Cân bằng' }, text: { img: 0.05, name: 'Chữ chủ đạo' } };
-  function persist() { try { localStorage.setItem(KEY, JSON.stringify({ open: A.open, style: A.style, imgs: A.imgs, block: A.block })); } catch (e) {   } }
+  function persist() { try { localStorage.setItem(KEY, JSON.stringify({ open: A.open, style: A.style, imgs: A.imgs, block: A.block, keepText: A.keepText, customText: A.customText })); } catch (e) {   } }
+  function activeText() {
+    if (A.keepText && A.customText) return A.customText;
+    return (A.sets[A.setIdx] && A.sets[A.setIdx].text) || TEXT;
+  }
   function rng(seed) { var s = seed >>> 0; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
   function sameRect(a, b) { return a.type === b.type && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h; }
 
@@ -172,8 +177,12 @@
     });
   }
   function rectOf(g, b) {
-    var x = g.cx[b.x], y = g.cy[b.y];
-    return { x: x, y: y, w: g.cx[b.x + b.w - 1] + g.colW - x, h: g.cy[b.y + b.h - 1] + g.rowH - y };
+    var x0 = Math.max(0, Math.min(g.cx.length - 1, b.x));
+    var x1 = Math.max(x0, Math.min(g.cx.length - 1, b.x + b.w - 1));
+    var y0 = Math.max(0, Math.min(g.cy.length - 1, b.y));
+    var y1 = Math.max(y0, Math.min(g.cy.length - 1, b.y + b.h - 1));
+    var x = g.cx[x0], y = g.cy[y0];
+    return { x: x, y: y, w: g.cxEnd[x1] - x, h: g.cyEnd[y1] - y };
   }
   function cross(grp, r, color, sw) {
     el('path', { d: 'M' + r.x + ' ' + r.y + 'L' + (r.x + r.w) + ' ' + (r.y + r.h) + 'M' + (r.x + r.w) + ' ' + r.y + 'L' + r.x + ' ' + (r.y + r.h), stroke: color, 'stroke-width': sw, fill: 'none' }, grp);
@@ -193,7 +202,9 @@
         return;
       }
       if (b.type === 'band') {
-        var by = g.cy[b.y], bh = g.cy[b.y + b.h - 1] + g.rowH - by;
+        var by0 = Math.max(0, Math.min(g.cy.length - 1, b.y));
+        var by1 = Math.max(by0, Math.min(g.cy.length - 1, b.y + b.h - 1));
+        var by = g.cy[by0], bh = g.cyEnd[by1] - by;
         el('rect', { x: 0, y: by, width: W, height: bh, fill: block ? NEUTRAL.blockBand : NEUTRAL.band }, grp);
         return;
       }
@@ -220,17 +231,20 @@
       } else {
         if (b.box) el('rect', { x: r.x - 3, y: r.y - 3, width: r.w + 6, height: r.h + 6, fill: '#fff' }, grp);
         var col = b.box ? '#111' : ink;
-        var txt = b.type === 'title' ? TEXT.title : (b.type === 'sapo' ? TEXT.sapo : (b.type === 'date' ? DATE : ''));
+        var isCustom = !!(TEXT && TEXT.isCustom);
+        var txt = b.type === 'title' ? (TEXT.title || '') : (b.type === 'sapo' ? (TEXT.sapo || '') : (b.type === 'date' ? (TEXT.date || (isCustom ? '' : DATE)) : ''));
         if (b.rotate) {
           var rg = el('g', { transform: 'translate(' + r.x + ' ' + (r.y + r.h) + ') rotate(-90)' }, grp);
           var fsr = b.type === 'title' ? Math.min(r.w * 0.62, (r.h * 1.1) / Math.max(6, (txt || '').length * 0.52)) : Math.min(r.w * 0.4, 13);
           wrap(rg, txt || TEXT.sapo, 0, 0, r.h, r.w, fsr, b.type === 'title' ? 800 : 600, col, 1.05);
         } else if (b.type === 'title') {
 
-          var fs = b.bleed ? Math.min(r.h * 0.42, (2 * W * 1.1) / Math.max(6, txt.length * 0.55)) : (b.stagger ? Math.min(r.h / 4.2, r.w / 8) : Math.min(r.h * 0.36, r.w / 8.5));
+          var fs = b.bleed ? Math.min(r.h * 0.42, (2 * W * 1.1) / Math.max(6, (txt || '').length * 0.55)) : (b.stagger ? Math.min(r.h / 4.2, r.w / 8) : Math.min(r.h * 0.36, r.w / 8.5));
           wrap(grp, txt, r.x, r.y, r.w * (b.bleed ? 1.15 : 1), r.h, fs, 800, col, 1.02, { center: b.center, indent: b.stagger ? r.w * 0.17 : 0 });
         } else if (b.type === 'sapo' || b.type === 'date') {
           wrap(grp, txt, r.x, r.y + 2, r.w, r.h - 2, b.type === 'date' ? Math.max(9, Math.min(15, r.w / 10)) : Math.max(8, Math.min(12, r.w / 16)), b.type === 'date' ? 800 : 600, b.box ? '#111' : (hasBg ? '#fff' : (b.type === 'date' ? '#111' : '#333')), 1.3, { center: b.center });
+        } else if (TEXT.body) {
+          wrap(grp, TEXT.body, r.x, r.y + 2, r.w, r.h - 2, Math.max(7, Math.min(10, r.w / 18)), 400, hasBg ? 'rgba(255,255,255,.85)' : '#444', 1.35);
         } else {
           for (var y2 = r.y + LEAD * 0.8; y2 < r.y + r.h - 2; y2 += LEAD) {
             var lw = (y2 + LEAD >= r.y + r.h - 2) ? r.w * 0.55 : r.w * (0.9 + 0.1 * ((Math.round(y2) % 3) / 2));
@@ -254,33 +268,73 @@
     var ab = d.ab, s = d.spec, k = ab.w / 595, inner = d.res.inner;
     var gut = Math.max(0, window.GridEngine.toPt(+s.gutter || 0, s.unit)) / k;
     var ix = inner.x / k, iy = inner.y / k, iw = inner.w / k, ih = inner.h / k;
-    var C = hasCols(s.type) ? s.columns : 4, R;
-    C = Math.max(2, Math.min(12, C));
-    var colW = (iw - gut * (C - 1)) / C;
-    if (colW <= 4) { gut = 0; colW = iw / C; }
-    if (hasRows(s.type)) R = s.rows;
-    else R = Math.round((ih + gut) / (colW + gut));
-    R = Math.max(4, Math.min(12, R));
-    var rowH = (ih - gut * (R - 1)) / R;
-    if (rowH <= 4) { rowH = ih / R; }
-    var cx = [], cy = [], i;
-    for (i = 0; i < C; i++) cx.push(ix + i * (colW + gut));
-    for (i = 0; i < R; i++) cy.push(iy + i * (rowH + gut));
-    return { cx: cx, cy: cy, colW: colW, rowH: rowH, inner: { x: ix, y: iy, w: iw, h: ih }, k: k, H: ab.h / k };
+    var cx = [], cxEnd = [], cy = [], cyEnd = [], i, C, R, colW, rowH;
+    var PHI = 0.61803398875;
+
+    if (s.type === 'thirds') {
+      for (i = 0; i < 3; i++) {
+        cx.push(ix + iw * i / 3); cxEnd.push(ix + iw * (i + 1) / 3);
+        cy.push(iy + ih * i / 3); cyEnd.push(iy + ih * (i + 1) / 3);
+      }
+      colW = iw / 3; rowH = ih / 3;
+    } else if (s.type === 'phi') {
+      var px = [ix, ix + iw * (1 - PHI), ix + iw * PHI, ix + iw];
+      var py = [iy, iy + ih * (1 - PHI), iy + ih * PHI, iy + ih];
+      for (i = 0; i < 3; i++) {
+        cx.push(px[i]); cxEnd.push(px[i + 1]);
+        cy.push(py[i]); cyEnd.push(py[i + 1]);
+      }
+      colW = iw / 3; rowH = ih / 3;
+    } else if (s.type === 'center') {
+      for (i = 0; i < 2; i++) {
+        cx.push(ix + iw * i / 2); cxEnd.push(ix + iw * (i + 1) / 2);
+        cy.push(iy + ih * i / 2); cyEnd.push(iy + ih * (i + 1) / 2);
+      }
+      colW = iw / 2; rowH = ih / 2;
+    } else {
+      C = hasCols(s.type) ? s.columns : 4;
+      C = Math.max(2, Math.min(12, C));
+      colW = (iw - gut * (C - 1)) / C;
+      var gx = gut;
+      if (colW <= 4) { gx = 0; colW = iw / C; }
+      for (i = 0; i < C; i++) {
+        var sx = ix + i * (colW + gx);
+        cx.push(sx); cxEnd.push(sx + colW);
+      }
+      if (hasRows(s.type)) R = s.rows;
+      else R = Math.round((ih + gut) / (colW + gut));
+      R = Math.max(2, Math.min(12, R));
+      rowH = (ih - gut * (R - 1)) / R;
+      var gy = gut;
+      if (rowH <= 4) { gy = 0; rowH = ih / R; }
+      for (i = 0; i < R; i++) {
+        var sy = iy + i * (rowH + gy);
+        cy.push(sy); cyEnd.push(sy + rowH);
+      }
+    }
+    return { cx: cx, cxEnd: cxEnd, cy: cy, cyEnd: cyEnd, colW: colW, rowH: rowH, inner: { x: ix, y: iy, w: iw, h: ih }, k: k, H: ab.h / k };
   }
 
-  function newSet(g) {
+  function newSet(g, opts) {
+    opts = opts || {};
     var archs = pickArchs(3), out = [];
     archs.forEach(function (a, i) { out.push(generate(g, a, A.seed * 7919 + i * 131)); });
     A.seed++;
-    out.text = window.ChuMau.pick(Math.random);
+    var curText = (A.sets[A.setIdx] && A.sets[A.setIdx].text) || (TEXT && TEXT.title ? TEXT : null);
+    if (A.customText) {
+      out.text = A.customText;
+    } else if (opts.preserve && curText && curText.title) {
+      out.text = curText;
+    } else {
+      out.text = window.ChuMau.pick(Math.random);
+    }
     A.sets = A.sets.slice(0, A.setIdx + 1); A.sets.push(out); A.setIdx = A.sets.length - 1; A.pick = 0;
     if (A.sets.length > 30) { A.sets.shift(); A.setIdx--; }
   }
 
   function drawInto(parent, g, lay, big, mode) {
     W = 595; PH = g.H; LEAD = Math.max(8, Math.min(16, g.rowH / 3));
-    TEXT = (A.sets[A.setIdx] && A.sets[A.setIdx].text) || TEXT;
+    TEXT = activeText();
     var grp = el('g', { transform: 'scale(' + g.k + ')', 'class': 'lg-auto-layer' }, parent);
     drawLayout(grp, g, lay, big, mode);
     return grp;
@@ -319,7 +373,15 @@
     $('sum').textContent = set ? set[A.pick].arch.name : '';
     $('cnt').textContent = A.sets.length ? (A.setIdx + 1) + '/' + A.sets.length : '';
     $('prev').disabled = A.setIdx <= 0; $('next').disabled = A.setIdx >= A.sets.length - 1;
-    $('tag').textContent = set && set.text ? 'Chữ mẫu: ' + set.text.groupName + ' · “' + set.text.title + '”' : '';
+    var locked = !!(A.keepText && A.customText);
+    var activeTx = locked ? A.customText : (set && set.text);
+    var tb = $('textbar'), badge = $('tbBadge'), pullBtn = $('pullText'), refBtn = $('refreshText'), clrBtn = $('clearText');
+    if (tb) tb.classList.toggle('is-locked', locked);
+    if (badge) badge.textContent = locked ? ('Giữ chữ · ' + (activeTx.groupName || 'Artboard')) : ('Chữ mẫu' + (activeTx && activeTx.groupName ? ' · ' + activeTx.groupName : ''));
+    $('tag').textContent = activeTx ? ('“' + (activeTx.title || activeTx.sapo || activeTx.body || '').slice(0, 52) + '”') : 'Chưa có nội dung';
+    if (pullBtn) pullBtn.hidden = locked;
+    if (refBtn) refBtn.hidden = !locked;
+    if (clrBtn) clrBtn.hidden = !locked;
     if (A.open) thumbs();
 
     if (last) {
@@ -335,13 +397,258 @@
   }
   function regen() { if (!last) return; newSet(moduleGrid(last)); persist(); render(); }
 
+  var lastAbIdx = null;
   document.addEventListener('layoutgrid-drawn', function (e) {
+    var prevAb = lastAbIdx;
     last = e.detail;
-    var g = moduleGrid(last), key = g.cx.length + 'x' + g.cy.length;
-    if (key !== gridKey || !A.sets.length) { gridKey = key; A.sets = []; A.setIdx = -1; newSet(g); render(); return; }
+    var curAb = (last && last.ab && typeof last.ab.i === 'number') ? last.ab.i : null;
+    lastAbIdx = curAb;
+    // Auto-capture real text from the artboard we just switched away from when Keep Text is ON
+    if (A.keepText && !A.customText && prevAb !== null && curAb !== null && prevAb !== curAb) {
+      var B = window.Bridge;
+      if (B && B.available && B.layoutGridReadText) {
+        B.layoutGridReadText({ abIndex: prevAb }).then(function (r) {
+          if (r && r.ok && r.text && !A.customText && A.keepText) {
+            setCustomText(r.text, r.artboard);
+            render();
+          }
+        }, function () {});
+      }
+    }
+    var g = moduleGrid(last), key = (last.spec && last.spec.type || '') + ':' + g.cx.length + 'x' + g.cy.length;
+    if (key !== gridKey || !A.sets.length) {
+      var prevText = activeText();
+      if (prevText) TEXT = prevText;
+      gridKey = key; A.sets = []; A.setIdx = -1;
+      newSet(g, { preserve: true });
+      render();
+      return;
+    }
     overlay();
     if (A.open && !$('cands').firstChild) thumbs();
   });
+
+  function buildArtboardJob(d, lay, textObj, blockMode) {
+    var g = moduleGrid(d);
+    var k = g.k;
+    var vW = 595, vH = g.H, lead = Math.max(8, Math.min(16, g.rowH / 3));
+    var tx = textObj || TEXT;
+    var order = { bg: 0, band: 1, bar: 2, image: 3, body: 4, sapo: 5, date: 6, title: 7 };
+    var blocks = lay.blocks.slice().sort(function (a, b) { return order[a.type] - order[b.type]; });
+    var block = !!blockMode, hasBg = blocks.some(function (b) { return b.type === 'bg'; });
+    var ink = hasBg && !block ? '#FFFFFF' : '#111111';
+    var items = [];
+    var s = function (v) { return Math.round(v * k * 100) / 100; };
+
+    blocks.forEach(function (b) {
+      if (b.type === 'bg') {
+        items.push({ kind: 'rect', name: 'Nen', x: 0, y: 0, w: s(vW), h: s(vH), fill: block ? NEUTRAL.blockBg : NEUTRAL.bg, cross: block ? NEUTRAL.blockCross : NEUTRAL.bgCross, strokeW: Math.max(0.5, s(1)) });
+        return;
+      }
+      if (b.type === 'band') {
+        var by0 = Math.max(0, Math.min(g.cy.length - 1, b.y));
+        var by1 = Math.max(by0, Math.min(g.cy.length - 1, b.y + b.h - 1));
+        var by = g.cy[by0], bh = g.cyEnd[by1] - by;
+        items.push({ kind: 'rect', name: 'Dai mau', x: 0, y: s(by), w: s(vW), h: s(bh), fill: block ? NEUTRAL.blockBand : NEUTRAL.band });
+        return;
+      }
+      if (b.type === 'bar') {
+        var bx = b.right ? vW - vW * 0.035 : 0;
+        items.push({ kind: 'rect', name: 'Thanh mau', x: s(bx), y: 0, w: s(vW * 0.035), h: s(vH), fill: block ? NEUTRAL.blockBand : NEUTRAL.bar });
+        return;
+      }
+      var r = rectOf(g, b);
+      if (b.bleed) { r.x = 0; r.w = vW; r.h += g.rowH * 0.4; }
+      if (block) {
+        items.push({
+          kind: b.round && b.type === 'image' ? 'ellipse' : 'rect',
+          name: 'Khoi ' + b.type,
+          x: s(r.x), y: s(r.y), w: s(r.w), h: s(r.h),
+          fill: ROLE[b.type],
+          opacity: b.round && b.type === 'image' ? 100 : 92,
+          cross: b.type === 'image' && !b.round ? NEUTRAL.blockCross : '',
+          strokeW: Math.max(0.5, s(0.8))
+        });
+        return;
+      }
+      if (b.type === 'image') {
+        var capH = r.h > 24 ? 16 : 0;
+        var ih = Math.max(4, r.h - capH);
+        items.push({
+          kind: b.round ? 'ellipse' : 'rect',
+          name: 'Khung anh',
+          x: s(r.x), y: s(r.y), w: s(r.w), h: s(ih),
+          fill: IMG.fill,
+          cross: b.round ? '' : IMG.cross,
+          strokeW: Math.max(0.5, s(1))
+        });
+        if (capH > 0) {
+          items.push({
+            kind: 'text', name: 'Chu thich',
+            x: s(r.x), y: s(r.y + ih + 2), w: s(r.w), h: s(capH),
+            text: tx.caption || '', fontSize: Math.max(6, s(7.5)), color: IMG.cap, bold: false, center: false, rotate: false
+          });
+        }
+        return;
+      }
+      if (b.box) {
+        items.push({ kind: 'rect', name: 'Nen chu', x: s(r.x - 3), y: s(r.y - 3), w: s(r.w + 6), h: s(r.h + 6), fill: '#FFFFFF' });
+      }
+      var col = b.box ? '#111111' : ink;
+      var isCustom = !!(tx && tx.isCustom);
+      var txt = b.type === 'title' ? (tx.title || '') : (b.type === 'sapo' ? (tx.sapo || '') : (b.type === 'date' ? (tx.date || (isCustom ? '' : DATE)) : ''));
+      if (b.type === 'title' || b.type === 'sapo' || b.type === 'date') {
+        if (!txt) return;
+        var fs;
+        if (b.rotate) {
+          fs = b.type === 'title' ? Math.min(r.w * 0.62, (r.h * 1.1) / Math.max(6, txt.length * 0.52)) : Math.min(r.w * 0.4, 13);
+        } else if (b.type === 'title') {
+          fs = b.bleed ? Math.min(r.h * 0.42, (2 * vW * 1.1) / Math.max(6, txt.length * 0.55)) : (b.stagger ? Math.min(r.h / 4.2, r.w / 8) : Math.min(r.h * 0.36, r.w / 8.5));
+        } else {
+          fs = b.type === 'date' ? Math.max(9, Math.min(15, r.w / 10)) : Math.max(8, Math.min(12, r.w / 16));
+        }
+        items.push({
+          kind: 'text', name: b.type,
+          x: s(r.x), y: s(r.y), w: s(r.w), h: s(r.h),
+          text: txt,
+          fontSize: Math.max(6, s(fs)),
+          color: b.type === 'sapo' && !b.box && !hasBg ? '#333333' : col,
+          bold: b.type === 'title' || b.type === 'date',
+          center: !!b.center,
+          rotate: !!b.rotate
+        });
+      } else if (tx.body) {
+        items.push({
+          kind: 'text', name: 'body',
+          x: s(r.x), y: s(r.y), w: s(r.w), h: s(r.h),
+          text: tx.body,
+          fontSize: Math.max(6, s(Math.max(7, Math.min(10, r.w / 18)))),
+          color: hasBg ? '#FFFFFF' : '#333333',
+          bold: false, center: false, rotate: false
+        });
+      } else {
+        for (var y2 = r.y + lead * 0.8; y2 < r.y + r.h - 2; y2 += lead) {
+          var lw = (y2 + lead >= r.y + r.h - 2) ? r.w * 0.55 : r.w * (0.9 + 0.1 * ((Math.round(y2) % 3) / 2));
+          items.push({
+            kind: 'rect', name: 'Dong chu',
+            x: s(r.x), y: s(y2 - 3), w: s(Math.min(r.w, lw)), h: Math.max(1.5, s(3)),
+            fill: hasBg ? '#FFFFFF' : '#9A9A9A',
+            opacity: hasBg ? 75 : 100
+          });
+        }
+      }
+    });
+
+    return {
+      abIndex: (d.ab && typeof d.ab.i === 'number') ? d.ab.i : -1,
+      archName: lay.arch ? lay.arch.name : 'Layout',
+      items: items
+    };
+  }
+
+  window.LayoutAuto = { buildArtboardJob: buildArtboardJob, moduleGrid: moduleGrid, rectOf: rectOf };
+
+  function sameCustomText(a, b) {
+    if (!a || !b) return false;
+    return a.title === b.title && a.sapo === b.sapo && a.caption === b.caption && a.date === b.date && a.body === b.body;
+  }
+
+  function setCustomText(t, abIdx) {
+    var next = {
+      isCustom: true,
+      abIndex: typeof abIdx === 'number' ? abIdx : -1,
+      groupName: 'Artboard ' + ((abIdx || 0) + 1),
+      title: t.title || '',
+      sapo: t.sapo || '',
+      caption: t.caption || '',
+      date: t.date || '',
+      body: t.body || ''
+    };
+    var changed = !sameCustomText(A.customText, next);
+    A.customText = next;
+    A.keepText = true;
+    TEXT = A.customText;
+    if (A.sets[A.setIdx]) A.sets[A.setIdx].text = A.customText;
+    persist();
+    return changed;
+  }
+
+  var syncingText = false;
+  function syncActiveArtboardText() {
+    if (!A.keepText || syncingText || !last || !last.ab) return;
+    var B = window.Bridge;
+    if (!B || !B.available || !B.layoutGridReadText) return;
+    var curAb = typeof last.ab.i === 'number' ? last.ab.i : -1;
+    // Sync from active artboard if it has text (updates edited copy like "Hà Nội 1" in preview;
+    // if active artboard is empty, keeps previously captured text from another artboard)
+    syncingText = true;
+    B.layoutGridReadText({ abIndex: curAb }).then(function (rt) {
+      syncingText = false;
+      if (rt && rt.ok && rt.text && A.keepText) {
+        if (setCustomText(rt.text, rt.artboard)) render();
+      }
+    }, function () { syncingText = false; });
+  }
+
+  function applyToArtboard() {
+    var statusEl = document.getElementById('lg-status');
+    var setNote = function (msg) { if (statusEl) statusEl.textContent = msg; };
+    if (!last || !A.sets.length) { setNote('Chưa có bố cục để áp.'); return; }
+    var B = window.Bridge;
+    if (!B || !B.available || !B.layoutGridApplyLayout) { setNote('Chưa kết nối Illustrator.'); return; }
+    var set = A.sets[A.setIdx];
+    var lay = set[A.pick];
+    var btn = $('apply');
+    if (btn) btn.disabled = true;
+    setNote('Đang dựng bố cục lên artboard…');
+
+    var curAb = (last.ab && typeof last.ab.i === 'number') ? last.ab.i : -1;
+    var shouldRead = A.keepText && B.layoutGridReadText && (!A.customText || A.customText.abIndex === curAb);
+    var ensureText = shouldRead
+      ? B.layoutGridReadText({ abIndex: curAb }).then(function (rt) {
+          if (rt && rt.ok && rt.text) {
+            setCustomText(rt.text, rt.artboard);
+            render();
+          }
+        }, function () {})
+      : Promise.resolve();
+
+    ensureText.then(function () {
+      var job = buildArtboardJob(last, lay, activeText(), A.block);
+      return B.layoutGridApplyLayout(job).then(function (r) {
+        if (btn) btn.disabled = false;
+        if (r && r.ok) setNote('Đã áp bố cục “' + job.archName + '” (' + (r.items || job.items.length) + ' đối tượng). Ctrl+Z để hoàn tác.');
+        else setNote((r && (r.msg || r.reason)) || 'Không áp được bố cục lên artboard.');
+      });
+    }).then(null, function (e) {
+      if (btn) btn.disabled = false;
+      setNote('Lỗi: ' + (e && e.message || e));
+    });
+  }
+
+  function pullTextFromArtboard() {
+    var statusEl = document.getElementById('lg-status');
+    var setNote = function (msg) { if (statusEl) statusEl.textContent = msg; };
+    var B = window.Bridge;
+    if (!B || !B.available || !B.layoutGridReadText) { setNote('Chưa kết nối Illustrator.'); return; }
+    var btn = $('pullText');
+    if (btn) btn.disabled = true;
+    setNote('Đang lấy chữ từ artboard…');
+    var abIndex = (last && last.ab && typeof last.ab.i === 'number') ? last.ab.i : -1;
+    B.layoutGridReadText({ abIndex: abIndex }).then(function (r) {
+      if (btn) btn.disabled = false;
+      if (!r || !r.ok || !r.text) {
+        setNote((r && (r.msg || r.reason)) || 'Không tìm thấy khung chữ nào trên artboard này.');
+        return;
+      }
+      setCustomText(r.text, r.artboard);
+      render();
+      setNote('Đã giữ ' + r.count + ' khung chữ từ Artboard ' + ((r.artboard || 0) + 1) + '. Chuyển sang artboard khác rồi bấm Áp vào artboard.');
+    }, function (e) {
+      if (btn) btn.disabled = false;
+      setNote('Lỗi: ' + (e && e.message || e));
+    });
+  }
 
   function toggleOpen() { A.open = !A.open; persist(); render(); }
   $('head').addEventListener('click', toggleOpen);
@@ -353,8 +660,26 @@
   $('imgMinus').onclick = function () { A.imgs = Math.max(0, A.imgs - 1); regen(); };
   $('imgPlus').onclick = function () { A.imgs = Math.min(8, A.imgs + 1); regen(); };
   $('block').onchange = function () { A.block = this.checked; persist(); render(); };
+  if ($('keepText')) $('keepText').onchange = function () {
+    A.keepText = this.checked;
+    if (!A.keepText) A.customText = null;
+    persist(); render();
+  };
   $('dice').onclick = function () { rollDice(); regen(); };
   $('prev').onclick = function () { if (A.setIdx > 0) { A.setIdx--; A.pick = 0; render(); } };
   $('next').onclick = function () { if (A.setIdx < A.sets.length - 1) { A.setIdx++; A.pick = 0; render(); } };
+  if ($('pullText')) $('pullText').onclick = pullTextFromArtboard;
+  if ($('refreshText')) $('refreshText').onclick = pullTextFromArtboard;
+  if ($('clearText')) $('clearText').onclick = function () {
+    A.customText = null;
+    persist();
+    render();
+    var statusEl = document.getElementById('lg-status');
+    if (statusEl) statusEl.textContent = 'Đã thả chữ — đang dùng lại chữ mẫu.';
+  };
+  if ($('apply')) $('apply').onclick = applyToArtboard;
+  var lgCard = document.getElementById('lg-card');
+  if (lgCard) lgCard.addEventListener('mouseenter', syncActiveArtboardText);
+  window.addEventListener('focus', syncActiveArtboardText);
   render();
 }());
