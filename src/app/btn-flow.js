@@ -28,7 +28,7 @@
   };
 
   var MAP = {
-    'll-generate': 'grid', 'offset-apply': 'outline', 'ab2-create': 'plus', 'pu-run': function (b) { return /^Dọn/.test(label(b)) ? 'brush' : 'eye'; },
+    'll-generate': 'grid', 'offset-apply': 'outline', 'ab2-create': 'plus', 'pu-run': 'brush',
     'pdf-export': 'exportFile', 'lnl-apply': 'download', 'se-apply': 'wand', 'rl-apply': 'link', 'ts-apply': 'replace', 'qr-create': 'qr'
   };
   var MIN_BUSY = 450, DONE_MS = 1200, ERR_MS = 1600, IDLE_GUESS = 600, MAX_BUSY = 120000;
