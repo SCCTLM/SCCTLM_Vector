@@ -24,27 +24,7 @@
 
     <button id="reload-panel" class="brand-ic" type="button" title="Tải lại panel và engine ExtendScript sau khi sửa mã; không cần khởi động lại Illustrator" aria-label="Tải lại panel"><svg aria-hidden="true" class="lu" viewBox="0 0 24 24" stroke="currentColor" data-lucide="rotate-cw"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" /> <path d="M21 3v5h-5" /></svg></button>
     <button id="update-check" class="brand-ic" type="button" title="Kiểm tra cập nhật" aria-label="Kiểm tra cập nhật" hidden><svg aria-hidden="true" class="lu" viewBox="0 0 24 24" stroke="currentColor" data-lucide="download"><path d="M12 15V3" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /> <path d="m7 10 5 5 5-5" /></svg></button>
-
-    <button id="open-picker" class="open-picker" type="button" aria-haspopup="dialog" aria-expanded="false" title="Hệ màu tài liệu (đổi RGB ⇄ CMYK không bị nhạt) và bảng chọn màu CMYK">
-      <span class="open-picker-dot" aria-hidden="true"></span>Màu<span class="hc-default"> CMYK</span><span class="hc-mode" id="hc-mode"></span>
-    </button>
-    <div class="hc-pop" id="hc-pop" role="dialog" aria-label="Hệ màu tài liệu" hidden>
-      <div class="hc-row">
-        <span class="hc-title">Hệ màu tài liệu</span>
-        <div class="color-mode-toggle hc-seg" role="radiogroup" aria-label="Hệ màu tài liệu">
-          <button type="button" class="color-mode-btn" id="hc-rgb" role="radio">RGB</button>
-          <button type="button" class="color-mode-btn" id="hc-cmyk" role="radio">CMYK</button>
-        </div>
-      </div>
-      <p class="color-safe-note" id="hc-note"></p>
-      <div class="hc-vivid" id="hc-vivid" hidden title="Cho file đã bị nhạt màu vì từng sang CMYK mà không lưu màu gốc: tăng độ tươi (bão hoà) của màu RGB. Chỉ gần đúng, không phải màu gốc. Ctrl+Z để bỏ.">
-        <span class="hc-vivid-cap">Làm tươi</span>
-        <select id="hc-vivid-amt" aria-label="Mức làm tươi"><option value="0.15">Nhẹ</option><option value="0.3" selected>Vừa</option><option value="0.5">Mạnh</option></select>
-        <button type="button" class="hc-vivid-btn" data-scope="sel" title="Làm tươi các đối tượng đang chọn">Vùng chọn</button>
-        <button type="button" class="hc-vivid-btn" data-scope="doc" title="Làm tươi cả file (kể cả màu spot, gradient)">Cả file</button>
-      </div>
-      <button type="button" class="hc-open" id="hc-open-picker"><span class="open-picker-dot" aria-hidden="true"></span>Mở bảng chọn màu CMYK…</button>
-    </div>
+    <button id="support-btn" class="brand-ic support-btn" type="button" aria-haspopup="dialog" aria-expanded="false" title="Ủng hộ SCCTLM" aria-label="Ủng hộ SCCTLM"><svg aria-hidden="true" class="lu" viewBox="0 0 24 24" stroke="currentColor" data-lucide="coffee"><path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/></svg></button>
   </header>
 
   <div id="tabs" class="tabs">
@@ -832,20 +812,19 @@
 
     <div id="pu-card" class="color-mode-block pu-block">
       <div class="color-mode-header">
-        <h4 class="color-mode-title" title="Dọn file .ai / .pdf từ máy khác sau khi Embed: bỏ clipping mask thừa, xoá khung mờ, bung nhóm. Chỉ làm những bước không đổi hình nhìn thấy; clip cắt thật được giữ.">PDF Unpack</h4>
-        <div class="color-mode-toggle pu-scope" id="pu-scope" role="radiogroup" aria-label="Phạm vi dọn">
-          <button type="button" class="color-mode-btn" data-scope="sel" role="radio" title="Các đối tượng đang chọn (vd trang PDF vừa embed)">Vùng chọn</button>
+        <h4 class="color-mode-title" title="Unpack file PDF trong 1 bấm: Embed link PDF, bung nhóm lồng nhau, thoát sạch Clipping Mask tới điểm vector và xoá khung thừa.">PDF Unpack</h4>
+        <div class="color-mode-toggle pu-scope" id="pu-scope" role="radiogroup" aria-label="Phạm vi unpack">
+          <button type="button" class="color-mode-btn" data-scope="sel" role="radio" title="Các đối tượng đang chọn (link PDF hoặc nhóm vừa embed)">Vùng chọn</button>
           <button type="button" class="color-mode-btn" data-scope="doc" role="radio" title="Mọi đối tượng không khoá / không ẩn trong file">Cả file</button>
         </div>
       </div>
       <div class="pu-steps">
-        <label class="offset-opt-label" title="Bỏ clipping mask hình chữ nhật không cắt gì (khung cả trang, ảnh vừa khít khung). Clip cắt thật / mask hình tròn được giữ"><input type="checkbox" id="pu-clip" checked><svg class="pu-ic" viewBox="0 0 24 24" aria-hidden="true"><rect class="pu-dash" x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="m7 15.5 3-3 2.5 2.5 1.5-1.5 3 3"/><circle cx="14" cy="10" r="1"/></svg> Clip thừa</label>
-        <label class="offset-opt-label" title="Xoá khung mờ: path không fill, không stroke; khung chữ rỗng"><input type="checkbox" id="pu-empty" checked><svg class="pu-ic" viewBox="0 0 24 24" aria-hidden="true"><rect class="pu-dash" x="3" y="3" width="18" height="18" rx="2"/><path d="m9.5 9.5 5 5m0-5-5 5"/></svg> Khung rỗng</label>
-        <label class="offset-opt-label" title="Bung nhóm chỉ có 1 thứ, xoá nhóm rỗng"><input type="checkbox" id="pu-groups" checked><svg class="pu-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="8.5" y="8.5" width="7" height="7" rx="1.5"/></svg> Nhóm thừa</label>
-        <label class="offset-opt-label" title="Vùng chọn: bung một lớp nhóm ngoài cùng (cả trang dính một nhóm)"><input type="checkbox" id="pu-outer" checked><svg class="pu-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="6.5" y="6.5" width="6.5" height="6.5" rx="1.2"/><rect x="11" y="11" width="6.5" height="6.5" rx="1.2"/></svg> Nhóm ngoài</label>
+        <label class="offset-opt-label" title="Tự động Embed các link PDF / ảnh đang liên kết trước khi bung"><input type="checkbox" id="pu-embed" checked><svg class="pu-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><rect x="4" y="17" width="16" height="4" rx="1.5"/></svg> Embed link</label>
+        <label class="offset-opt-label" title="Bung toàn bộ nhóm lồng nhau để chạm thẳng vào vector (tắt để chỉ bung nhóm thừa 0–1 phần tử)"><input type="checkbox" id="pu-ungroup" checked><svg class="pu-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="6.5" y="6.5" width="6.5" height="6.5" rx="1.2"/><rect x="11" y="11" width="6.5" height="6.5" rx="1.2"/></svg> Bung hết nhóm</label>
+        <label class="offset-opt-label" title="Giữ lại Clipping Mask đang cắt ảnh chụp (raster); tắt để bung sạch 100% mọi Clipping Mask"><input type="checkbox" id="pu-keep-photo" checked><svg class="pu-ic" viewBox="0 0 24 24" aria-hidden="true"><rect class="pu-dash" x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="m7 15.5 3-3 2.5 2.5 1.5-1.5 3 3"/><circle cx="14" cy="10" r="1"/></svg> Giữ clip ảnh</label>
+        <label class="offset-opt-label" title="Xoá khung Clipping Mask thừa không màu/viền và các path/khung chữ rỗng"><input type="checkbox" id="pu-frames" checked><svg class="pu-ic" viewBox="0 0 24 24" aria-hidden="true"><rect class="pu-dash" x="3" y="3" width="18" height="18" rx="2"/><path d="m9.5 9.5 5 5m0-5-5 5"/></svg> Xoá khung thừa</label>
       </div>
-      <div class="pu-sum" id="pu-sum" hidden></div>
-      <button type="button" class="primary offset-apply-btn" id="pu-run">Xem trước</button>
+      <button type="button" class="primary offset-apply-btn" id="pu-run">Unpack PDF</button>
       <p class="color-safe-note" id="pu-note"></p>
     </div>
   </section>
@@ -1698,8 +1677,69 @@
   <script src="color-safe-ui.js"></script>
   <script src="color-mode.js"></script>
   <script src="pdf-panel.js"></script>
+  <div class="support-modal" id="support-modal" role="dialog" aria-modal="true" aria-label="Đồng hành cùng SCCTLM" hidden>
+    <div class="support-card">
+      <button type="button" class="support-close" id="support-close" title="Đóng" aria-label="Đóng">&times;</button>
+      <svg class="support-mug" viewBox="0 0 80 80" aria-hidden="true">
+        <defs>
+          <linearGradient id="mug-body" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stop-color="#ffffff"/>
+            <stop offset=".45" stop-color="#f8f4ea"/>
+            <stop offset="1" stop-color="#cfc6ae"/>
+          </linearGradient>
+          <linearGradient id="mug-band" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stop-color="#3be08c"/>
+            <stop offset=".5" stop-color="#15c671"/>
+            <stop offset="1" stop-color="#0c8f50"/>
+          </linearGradient>
+          <linearGradient id="mug-handle" x1="0" x2="1" y1="0" y2="1">
+            <stop offset="0" stop-color="#f1ecdc"/>
+            <stop offset="1" stop-color="#bfb59a"/>
+          </linearGradient>
+          <radialGradient id="mug-coffee" cx=".4" cy=".35" r=".8">
+            <stop offset="0" stop-color="#8a5230"/>
+            <stop offset="1" stop-color="#4a2410"/>
+          </radialGradient>
+          <clipPath id="mug-clip"><path d="M13 30h44v20a15 15 0 0 1-15 15H28a15 15 0 0 1-15-15z"/></clipPath>
+        </defs>
+        <path class="steam steam-1" d="M30 20c-4-5 4-7 0-12" fill="none" stroke="#d3d3d7" stroke-width="2.4" stroke-linecap="round"/>
+        <path class="steam steam-2" d="M40 22c-4-5 4-8 0-14" fill="none" stroke="#d3d3d7" stroke-width="2.4" stroke-linecap="round"/>
+        <path class="sparkle" d="M66 10l1.8 4.4 4.4 1.8-4.4 1.8L66 22.4l-1.8-4.4-4.4-1.8 4.4-1.8z" fill="#f7c948"/>
+        <ellipse cx="42" cy="70.5" rx="32" ry="6.5" fill="#000" opacity=".35"/>
+        <ellipse cx="38" cy="69" rx="30" ry="6" fill="#8c8c94"/>
+        <ellipse cx="38" cy="67.5" rx="30" ry="6" fill="#d3d3d7"/>
+        <ellipse cx="38" cy="66.5" rx="21" ry="3.6" fill="#b9b9c0"/>
+        <path d="M57 38h4.5a7.5 7.5 0 0 1 0 15H55" fill="none" stroke="url(#mug-handle)" stroke-width="5" stroke-linecap="round"/>
+        <path d="M13 30h44v20a15 15 0 0 1-15 15H28a15 15 0 0 1-15-15z" fill="url(#mug-body)"/>
+        <g clip-path="url(#mug-clip)">
+          <path d="M13 55h44v10H13z" fill="url(#mug-band)"/>
+          <path d="M13 52h44v3H13z" fill="#0c8f50" opacity=".35"/>
+          <path d="M18 36h3.5v22H18z" fill="#fff" opacity=".55"/>
+          <ellipse cx="35" cy="65" rx="22" ry="4" fill="#000" opacity=".18"/>
+          <path class="mug-heart" d="M35 52s-8-4.8-8-9.6a4.4 4.4 0 0 1 8-2.1 4.4 4.4 0 0 1 8 2.1c0 4.8-8 9.6-8 9.6z" fill="#f50008"/>
+        </g>
+        <ellipse cx="35" cy="30" rx="22" ry="5.5" fill="#e4ddca"/>
+        <ellipse cx="35" cy="30.5" rx="19" ry="4" fill="url(#mug-coffee)"/>
+        <ellipse cx="29" cy="29.6" rx="7" ry="1.3" fill="#c98a58" opacity=".6"/>
+      </svg>
+      <h2 class="support-title">Đồng hành cùng SCCTLM</h2>
+      <p class="support-text">Nếu plugin hữu ích với bạn, hãy góp sức để SCCTLM tiếp tục phát triển.</p>
+      <div class="support-qr">
+        <img class="support-qr-img" src="assets/support-qr.png" alt="Mã QR ủng hộ TPBank">
+        <strong>TRAN THI THUONG</strong>
+        <span>TPBank · 9897.6386.789</span>
+      </div>
+      <div class="support-qr">
+        <img class="support-qr-img" src="assets/support-qr-techcombank.png" alt="Mã QR ủng hộ Techcombank">
+        <strong>NGUYEN HONG DUC</strong>
+        <span>Techcombank · 3886.0510.2002</span>
+      </div>
+      <p class="support-thanks">Cảm ơn bạn đã đồng hành ♡</p>
+    </div>
+  </div>
+
   <script src="color-picker-launcher.js"></script>
-  <script src="header-color.js"></script>
+  <script src="support-modal.js"></script>
   <script src="pdf-unpack-panel.js"></script>
   <script src="btn-flow.js"></script>
   <script src="tab-icons.js"></script>
