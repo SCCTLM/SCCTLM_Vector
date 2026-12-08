@@ -32,37 +32,44 @@ function puIsRect(p) {
 
 function puIsClippingItem(it) {
   try {
-    if (it.typename === "PathItem" && it.clipping) return true;
-    if (it.typename === "CompoundPathItem" && it.pathItems.length && it.pathItems[0].clipping) return true;
+    var t = it.typename;
+    if (t === "PathItem" && it.clipping) return true;
+    if (t === "CompoundPathItem") {
+      var pi = it.pathItems;
+      if (pi.length && pi[0].clipping) return true;
+    }
   } catch (e) {}
   return false;
 }
 
 function puClipPath(g) {
-  for (var i = 0; i < g.pageItems.length; i++) {
-    if (puIsClippingItem(g.pageItems[i])) return g.pageItems[i];
+  var pi = g.pageItems, len = pi.length;
+  for (var i = 0; i < len; i++) {
+    if (puIsClippingItem(pi[i])) return pi[i];
   }
   return null;
 }
 
 function puClipPaths(g) {
-  var out = [];
-  for (var i = 0; i < g.pageItems.length; i++) {
-    if (puIsClippingItem(g.pageItems[i])) out.push(g.pageItems[i]);
+  var out = [], pi = g.pageItems, len = pi.length;
+  for (var i = 0; i < len; i++) {
+    if (puIsClippingItem(pi[i])) out.push(pi[i]);
   }
   return out;
 }
 
 function puIsInvisibleFrame(it) {
   try {
-    if (it.typename === "PathItem") {
+    var t = it.typename;
+    if (t === "PathItem") {
       if (it.guides) return false;
       return !it.filled && !it.stroked;
     }
-    if (it.typename === "CompoundPathItem") {
-      if (!it.pathItems.length) return true;
-      for (var i = 0; i < it.pathItems.length; i++) {
-        var sub = it.pathItems[i];
+    if (t === "CompoundPathItem") {
+      var pi = it.pathItems, len = pi.length;
+      if (!len) return true;
+      for (var i = 0; i < len; i++) {
+        var sub = pi[i];
         if (sub.guides || sub.filled || sub.stroked) return false;
       }
       return true;
@@ -73,24 +80,26 @@ function puIsInvisibleFrame(it) {
 
 function puEmpty(it) {
   try {
-    if (it.typename === "PathItem") {
+    var t = it.typename;
+    if (t === "PathItem") {
       if (it.clipping || it.guides) return false;
       if (it.parent && it.parent.typename === "CompoundPathItem") return false;
       return !it.filled && !it.stroked;
     }
-    if (it.typename === "CompoundPathItem") {
-      if (it.pathItems.length && it.pathItems[0].clipping) return false;
+    if (t === "CompoundPathItem") {
+      var pi = it.pathItems;
+      if (pi.length && pi[0].clipping) return false;
       return puIsInvisibleFrame(it);
     }
-    if (it.typename === "TextFrame") return it.contents === "";
+    if (t === "TextFrame") return it.contents === "";
   } catch (e) {}
   return false;
 }
 
 function puContentBounds(g, clip) {
-  var u = null;
-  for (var i = 0; i < g.pageItems.length; i++) {
-    var it = g.pageItems[i];
+  var u = null, pi = g.pageItems, len = pi.length;
+  for (var i = 0; i < len; i++) {
+    var it = pi[i];
     if (it === clip || puSkip(it) || puEmpty(it)) continue;
     var b;
     try {
@@ -104,44 +113,20 @@ function puContentBounds(g, clip) {
     } catch (e) { continue; }
     if (!u) u = [b[0], b[1], b[2], b[3]];
     else {
-      u[0] = Math.min(u[0], b[0]);
-      u[1] = Math.max(u[1], b[1]);
-      u[2] = Math.max(u[2], b[2]);
-      u[3] = Math.min(u[3], b[3]);
+      if (b[0] < u[0]) u[0] = b[0];
+      if (b[1] > u[1]) u[1] = b[1];
+      if (b[2] > u[2]) u[2] = b[2];
+      if (b[3] < u[3]) u[3] = b[3];
     }
   }
   return u;
 }
 
-function puScanRaster(g, clip, info) {
-  for (var i = 0; i < g.pageItems.length; i++) {
-    var it = g.pageItems[i];
-    if (it === clip || puSkip(it)) continue;
-    var t; try { t = it.typename; } catch (e) { continue; }
-    if (t === "RasterItem" || t === "PlacedItem") {
-      info.hasRaster = true;
-    } else if (t === "GroupItem") {
-      if (!it.clipped) {
-        puScanRaster(it, null, info);
-      } else {
-        var sub = { hasRaster: false, hasNonRaster: false };
-        puScanRaster(it, puClipPath(it), sub);
-        if (sub.hasRaster && !sub.hasNonRaster) info.hasRaster = true;
-        else info.hasNonRaster = true;
-      }
-    } else if (!puEmpty(it)) {
-      info.hasNonRaster = true;
-    }
-    if (info.hasNonRaster) return;
-  }
-}
-
-function puIsPhotoCrop(g) {
+// mask bits: 1 = hasRaster, 2 = hasNonRaster
+function puIsPhotoCrop(g, contentMask) {
+  if (contentMask !== 1) return false;
   var clip = puClipPath(g);
   if (!clip) return false;
-  var info = { hasRaster: false, hasNonRaster: false };
-  puScanRaster(g, clip, info);
-  if (!info.hasRaster || info.hasNonRaster) return false;
   if (!puIsRect(clip)) return true;
   var cb;
   try { cb = clip.geometricBounds; } catch (e) { return false; }
@@ -152,21 +137,24 @@ function puIsPhotoCrop(g) {
 
 function puClearClipFlag(cp) {
   try {
-    if (cp.typename === "PathItem") cp.clipping = false;
-    else if (cp.typename === "CompoundPathItem") {
-      for (var i = 0; i < cp.pathItems.length; i++) cp.pathItems[i].clipping = false;
+    var t = cp.typename;
+    if (t === "PathItem") cp.clipping = false;
+    else if (t === "CompoundPathItem") {
+      var pi = cp.pathItems, len = pi.length;
+      for (var i = 0; i < len; i++) pi[i].clipping = false;
     }
   } catch (e) {}
 }
 
-function puUngroup(g) {
-  var kids = [], moved = [];
-  for (var i = 0; i < g.pageItems.length; i++) kids.push(g.pageItems[i]);
-  for (var j = 0; j < kids.length; j++) {
+function puUngroupTo(g, anchor) {
+  var pi = g.pageItems, len = pi.length, kids = [], moved = [];
+  for (var i = 0; i < len; i++) kids.push(pi[i]);
+  var target = anchor || g;
+  for (var j = 0; j < len; j++) {
     var child = kids[j];
     if (puSkip(child)) continue;
     try {
-      child.move(g, ElementPlacement.PLACEBEFORE);
+      child.move(target, ElementPlacement.PLACEBEFORE);
       moved.push(child);
     } catch (e) {}
   }
@@ -178,7 +166,7 @@ function puUngroup(g) {
 }
 
 function puHasRef(arr, target) {
-  for (var i = 0; i < arr.length; i++) {
+  for (var i = 0, len = arr.length; i < len; i++) {
     try { if (arr[i] === target) return true; } catch (e) {}
   }
   return false;
@@ -186,18 +174,27 @@ function puHasRef(arr, target) {
 
 function puEmbedOne(it) {
   var parent = it.parent;
-  var before = [];
+  var before = [], idx = -1, beforeLen = 0;
   if (parent && parent.pageItems) {
-    for (var i = 0; i < parent.pageItems.length; i++) {
-      var prev = parent.pageItems[i];
-      if (prev !== it) before.push(prev);
+    var pi = parent.pageItems;
+    beforeLen = pi.length;
+    for (var i = 0; i < beforeLen; i++) {
+      var prev = pi[i];
+      if (prev === it) idx = i;
+      else before.push(prev);
     }
   }
   it.embed();
   var added = [];
   if (parent && parent.pageItems) {
-    for (var j = 0; j < parent.pageItems.length; j++) {
-      var cur = parent.pageItems[j];
+    var afterPi = parent.pageItems, afterLen = afterPi.length;
+    // Fast path: Illustrator usually replaces the PlacedItem in-place at idx with 1 GroupItem/RasterItem.
+    if (idx >= 0 && afterLen === beforeLen && idx < afterLen) {
+      var candidate = afterPi[idx];
+      if (!puHasRef(before, candidate)) return [candidate];
+    }
+    for (var j = 0; j < afterLen; j++) {
+      var cur = afterPi[j];
       if (!puHasRef(before, cur)) added.push(cur);
     }
   }
@@ -205,8 +202,8 @@ function puEmbedOne(it) {
 }
 
 function puEmbedTree(items, done) {
-  var out = [];
-  for (var i = 0; i < items.length; i++) {
+  var out = [], len = items.length;
+  for (var i = 0; i < len; i++) {
     var it = items[i];
     if (puSkip(it)) { out.push(it); continue; }
     var t; try { t = it.typename; } catch (e) { continue; }
@@ -219,8 +216,8 @@ function puEmbedTree(items, done) {
         done.skipped++;
       }
     } else if (t === "GroupItem") {
-      var kids = [];
-      for (var k = 0; k < it.pageItems.length; k++) kids.push(it.pageItems[k]);
+      var pi = it.pageItems, kLen = pi.length, kids = [];
+      for (var k = 0; k < kLen; k++) kids.push(pi[k]);
       puEmbedTree(kids, done);
       out.push(it);
     } else {
@@ -230,19 +227,26 @@ function puEmbedTree(items, done) {
   return out;
 }
 
-function puClean(items, st, done, kept) {
-  for (var i = items.length - 1; i >= 0; i--) {
+// Returns 2-bit content mask of surviving items: 1 = hasRaster, 2 = hasNonRaster
+function puClean(items, st, done, kept, destAnchor, compounds) {
+  var mask = 0, len = items.length;
+  for (var i = 0; i < len; i++) {
     var it = items[i];
     if (puSkip(it)) { done.skipped++; continue; }
     var t; try { t = it.typename; } catch (e) { continue; }
+
     if (t === "GroupItem") {
-      var kids = [];
-      for (var k = 0; k < it.pageItems.length; k++) kids.push(it.pageItems[k]);
-      puClean(kids, st, done, null);
+      var pi = it.pageItems, kLen = pi.length, kids = [];
+      for (var k = 0; k < kLen; k++) kids.push(pi[k]);
 
       if (it.clipped) {
-        if (st.keepPhotoClip && puIsPhotoCrop(it)) {
+        var childMask = puClean(kids, st, done, null, null, null);
+        if (st.keepPhotoClip && puIsPhotoCrop(it, childMask)) {
+          if (destAnchor) {
+            try { it.move(destAnchor, ElementPlacement.PLACEBEFORE); } catch (e) {}
+          }
           if (kept) kept.push(it);
+          mask |= 1;
           continue;
         }
         var cps = puClipPaths(it);
@@ -250,7 +254,9 @@ function puClean(items, st, done, kept) {
           it.clipped = false;
         } catch (e) {
           done.skipped++;
+          if (destAnchor) try { it.move(destAnchor, ElementPlacement.PLACEBEFORE); } catch (e2) {}
           if (kept) kept.push(it);
+          mask |= childMask || 2;
           continue;
         }
         done.clip++;
@@ -269,14 +275,29 @@ function puClean(items, st, done, kept) {
         if (it.pageItems.length === 0) {
           try { it.remove(); } catch (e) {}
         } else {
-          var resC = puUngroup(it);
-          if (kept) {
-            for (var u = 0; u < resC.moved.length; u++) kept.push(resC.moved[u]);
-            if (!resC.removed) kept.push(it);
+          var resC = puUngroupTo(it, destAnchor);
+          for (var u = 0; u < resC.moved.length; u++) {
+            var mvC = resC.moved[u];
+            if (kept) kept.push(mvC);
+            if (compounds) {
+              try {
+                if (mvC.typename === "CompoundPathItem" && mvC.pathItems.length > 1) compounds.push(mvC);
+              } catch (ignore) {}
+            }
+          }
+          if (!resC.removed) {
+            if (destAnchor) try { it.move(destAnchor, ElementPlacement.PLACEBEFORE); } catch (e) {}
+            if (kept) kept.push(it);
           }
         }
+        mask |= childMask;
         continue;
       }
+
+      // Unclipped GroupItem: when st.ungroup is on, flatten children straight to outermost anchor in 1 move.
+      var flattenAnchor = st.ungroup ? (destAnchor || it) : null;
+      var subMask = puClean(kids, st, done, flattenAnchor ? kept : null, flattenAnchor, flattenAnchor ? compounds : null);
+      mask |= subMask;
 
       var n = it.pageItems.length;
       if (n === 0) {
@@ -284,14 +305,26 @@ function puClean(items, st, done, kept) {
         continue;
       }
       if (st.ungroup || n === 1) {
-        var resG = puUngroup(it);
-        if (resG.removed || resG.moved.length) done.groups++;
-        if (kept) {
-          for (var m = 0; m < resG.moved.length; m++) kept.push(resG.moved[m]);
-          if (!resG.removed) kept.push(it);
+        var resG = puUngroupTo(it, destAnchor);
+        if (resG.removed || resG.moved.length || n < kLen) done.groups++;
+        if (!flattenAnchor) {
+          for (var m = 0; m < resG.moved.length; m++) {
+            var mvG = resG.moved[m];
+            if (kept) kept.push(mvG);
+            if (compounds) {
+              try {
+                if (mvG.typename === "CompoundPathItem" && mvG.pathItems.length > 1) compounds.push(mvG);
+              } catch (ignore) {}
+            }
+          }
+        }
+        if (!resG.removed) {
+          if (destAnchor) try { it.move(destAnchor, ElementPlacement.PLACEBEFORE); } catch (e) {}
+          if (kept) kept.push(it);
         }
         continue;
       }
+      if (destAnchor) try { it.move(destAnchor, ElementPlacement.PLACEBEFORE); } catch (e) {}
       if (kept) kept.push(it);
     } else if (st.frames && puEmpty(it)) {
       try {
@@ -300,17 +333,30 @@ function puClean(items, st, done, kept) {
       } catch (e) {
         done.skipped++;
       }
-    } else if (kept) {
-      kept.push(it);
+    } else {
+      if (t === "RasterItem" || t === "PlacedItem") mask |= 1;
+      else if (!puIsClippingItem(it)) mask |= 2;
+      if (destAnchor) {
+        try { it.move(destAnchor, ElementPlacement.PLACEBEFORE); } catch (e) {}
+      }
+      if (kept) kept.push(it);
+      if (compounds && t === "CompoundPathItem") {
+        try {
+          if (it.pathItems.length > 1 && !it.pathItems[0].clipping) compounds.push(it);
+        } catch (ignore) {}
+      }
     }
   }
+  return mask;
 }
 
 function puCollectLayer(L, out) {
   try { if (L.locked || !L.visible) return; } catch (e) { return; }
-  for (var j = 0; j < L.pageItems.length; j++) out.push(L.pageItems[j]);
+  var pi = L.pageItems, len = pi.length;
+  for (var j = 0; j < len; j++) out.push(pi[j]);
   if (L.layers) {
-    for (var s = 0; s < L.layers.length; s++) puCollectLayer(L.layers[s], out);
+    var ls = L.layers, sLen = ls.length;
+    for (var s = 0; s < sLen; s++) puCollectLayer(ls[s], out);
   }
 }
 
@@ -321,7 +367,8 @@ function puScopeItems(doc, scope) {
     if (!sel || !sel.length || sel.typename === "TextRange") return null;
     for (i = 0; i < sel.length; i++) out.push(sel[i]);
   } else {
-    for (i = 0; i < doc.layers.length; i++) puCollectLayer(doc.layers[i], out);
+    var ls = doc.layers, lLen = ls.length;
+    for (i = 0; i < lLen; i++) puCollectLayer(ls[i], out);
   }
   return out;
 }
@@ -342,75 +389,15 @@ function puSelectItems(doc, items) {
   } catch (ignore) {}
 }
 
-function pdfUnpackClean(jobJson) {
-  try {
-    var job = typeof jobJson === "string" ? JSON.parse(jobJson || "{}") : (jobJson || {});
-    if (app.documents.length === 0) return JSON.stringify({ ok: false, code: "nodoc" });
-    var doc = app.activeDocument, scope = job.scope === "doc" ? "doc" : "sel";
-    var raw = job.steps || {};
-    var st = {
-      embed: raw.embed !== false,
-      ungroup: raw.ungroup !== false,
-      keepPhotoClip: raw.keepPhotoClip !== false,
-      frames: raw.frames !== false
-    };
-    var items = puScopeItems(doc, scope);
-    if (!items) return JSON.stringify({ ok: false, code: "nosel" });
-    var done = { embed: 0, clip: 0, groups: 0, split: 0, frames: 0, skipped: 0 };
-
-    if (st.embed) {
-      var prevUI = null;
-      try {
-        prevUI = app.userInteractionLevel;
-        app.userInteractionLevel = UserInteractionLevel.DONTDISPLAYALERTS;
-      } catch (ignore) { prevUI = null; }
-      try {
-        items = puEmbedTree(items, done);
-      } finally {
-        if (prevUI !== null) {
-          try { app.userInteractionLevel = prevUI; } catch (ignore) {}
-        }
-      }
-    }
-
-    var kept = scope === "sel" ? [] : null;
-    puClean(items, st, done, kept);
-
-    if (st.ungroup) {
-      if (kept) {
-        for (var ki = 0; ki < kept.length; ki++) {
-          var kItem = kept[ki];
-          try {
-            if (kItem.typename === "CompoundPathItem" && !(kItem.pathItems.length && kItem.pathItems[0].clipping)) {
-              var sRes = puSplitOneCompound(kItem);
-              if (sRes) { done.split++; kept[ki] = sRes.group; }
-            }
-          } catch (ignore) {}
-        }
-      } else {
-        var docCompounds = [];
-        puCollectCompounds(puScopeItems(doc, "doc"), docCompounds, done);
-        for (var ci = 0; ci < docCompounds.length; ci++) {
-          if (puSplitOneCompound(docCompounds[ci])) done.split++;
-        }
-      }
-    }
-
-    if (kept) puSelectItems(doc, kept);
-
-    try { app.redraw(); } catch (ignore) {}
-    return JSON.stringify({ ok: true, done: done });
-  } catch (e) {
-    return JSON.stringify({ ok: false, error: puErr(e) });
-  }
-}
-
 function puSampleCubic(p0, c1, c2, p3, out) {
   for (var s = 1; s <= 4; s++) {
     var t = s / 4, mt = 1 - t;
-    var x = mt * mt * mt * p0[0] + 3 * mt * mt * t * c1[0] + 3 * mt * t * t * c2[0] + t * t * t * p3[0];
-    var y = mt * mt * mt * p0[1] + 3 * mt * mt * t * c1[1] + 3 * mt * t * t * c2[1] + t * t * t * p3[1];
-    out.push([x, y]);
+    var mt2 = mt * mt, t2 = t * t;
+    var a = mt2 * mt, b = 3 * mt2 * t, c = 3 * mt * t2, d = t2 * t;
+    out.push([
+      a * p0[0] + b * c1[0] + c * c2[0] + d * p3[0],
+      a * p0[1] + b * c1[1] + c * c2[1] + d * p3[1]
+    ]);
   }
 }
 
@@ -447,44 +434,58 @@ function puMoveInto(item, container) {
 function puSplitOneCompound(cp) {
   var paths = [], n, i, j;
   try {
-    n = cp.pathItems.length;
+    var pi = cp.pathItems;
+    n = pi.length;
     if (n <= 1) return null;
     for (i = 0; i < n; i++) {
-      if (puSkip(cp.pathItems[i])) return null;
-      paths.push(cp.pathItems[i]);
+      var sp = pi[i];
+      if (puSkip(sp)) return null;
+      paths.push(sp);
     }
   } catch (e) { return null; }
 
   var parent = cp.parent;
   if (!parent || !parent.groupItems) return null;
 
-  var boxes = [], areas = [], polys = [], samples = [];
+  // Read only geometricBounds upfront (1 DOM call/path); lazily read pathPoints only on bbox hits.
+  var boxes = [], areas = [], order = [];
   for (i = 0; i < n; i++) {
     var b;
     try { b = paths[i].geometricBounds; } catch (e) { return null; }
     boxes.push(b);
     areas.push(Math.max(0, b[2] - b[0]) * Math.max(0, b[1] - b[3]));
-    var poly = [];
-    try { poly = puPathPoly(paths[i]); } catch (e) {}
-    polys.push(poly);
-    var pt = null;
-    try { if (paths[i].pathPoints.length) pt = paths[i].pathPoints[0].anchor; } catch (e) {}
-    samples.push(pt || [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]);
+    order.push(i);
   }
+  order.sort(function (a, b) { return areas[a] - areas[b]; });
 
-  var parentOf = [];
-  for (i = 0; i < n; i++) {
-    var best = -1, bestArea = 1e30, bi = boxes[i], ai = areas[i], ptI = samples[i];
-    for (j = 0; j < n; j++) {
-      if (i === j || areas[j] <= ai + 0.01) continue;
-      var bj = boxes[j];
+  var polys = [], samples = [], parentOf = [];
+  for (i = 0; i < n; i++) parentOf.push(-1);
+
+  for (var oi = 0; oi < n; oi++) {
+    var idxI = order[oi], bi = boxes[idxI], ai = areas[idxI];
+    // Because order is sorted by area ascending, the first containing oj is guaranteed smallest-area.
+    for (var oj = oi + 1; oj < n; oj++) {
+      var idxJ = order[oj];
+      if (areas[idxJ] <= ai + 0.01) continue;
+      var bj = boxes[idxJ];
       if (bi[0] < bj[0] - PU_EPS || bi[1] > bj[1] + PU_EPS || bi[2] > bj[2] + PU_EPS || bi[3] < bj[3] - PU_EPS) continue;
-      if (polys[j].length >= 3 && puPointInPoly(ptI, polys[j]) && areas[j] < bestArea) {
-        best = j;
-        bestArea = areas[j];
+
+      if (!samples[idxI]) {
+        var pt = null;
+        try {
+          var ptsI = paths[idxI].pathPoints;
+          if (ptsI.length) pt = ptsI[0].anchor;
+        } catch (e) {}
+        samples[idxI] = pt || [(bi[0] + bi[2]) / 2, (bi[1] + bi[3]) / 2];
+      }
+      if (!polys[idxJ]) {
+        try { polys[idxJ] = puPathPoly(paths[idxJ]); } catch (e) { polys[idxJ] = []; }
+      }
+      if (polys[idxJ].length >= 3 && puPointInPoly(samples[idxI], polys[idxJ])) {
+        parentOf[idxI] = idxJ;
+        break;
       }
     }
-    parentOf.push(best);
   }
 
   var rootIds = [], groups = {};
@@ -502,6 +503,7 @@ function puSplitOneCompound(cp) {
   try { if (cp.opacity < 100) outGroup.opacity = cp.opacity; } catch (ignore) {}
   try { if (cp.blendingMode) outGroup.blendingMode = cp.blendingMode; } catch (ignore) {}
 
+  var hasPolarity = typeof PolarityValues !== "undefined";
   for (i = 0; i < rootIds.length; i++) {
     var grp = groups[rootIds[i]];
     if (grp.length === 1) {
@@ -513,11 +515,9 @@ function puSplitOneCompound(cp) {
           var p = grp[j].path, d = grp[j].depth;
           puMoveInto(p, newCp);
           try { p.evenodd = true; } catch (ignore) {}
-          try {
-            if (typeof PolarityValues !== "undefined") {
-              p.polarity = (d % 2 === 1) ? PolarityValues.NEGATIVE : PolarityValues.POSITIVE;
-            }
-          } catch (ignore) {}
+          if (hasPolarity) {
+            try { p.polarity = (d % 2 === 1) ? PolarityValues.NEGATIVE : PolarityValues.POSITIVE; } catch (ignore) {}
+          }
         }
       } catch (e) {}
     }
@@ -526,18 +526,67 @@ function puSplitOneCompound(cp) {
   return { group: outGroup, shapes: rootIds.length };
 }
 
-function puCollectCompounds(items, out, done) {
-  for (var i = 0; i < items.length; i++) {
-    var it = items[i];
-    if (puSkip(it)) continue;
-    var t; try { t = it.typename; } catch (e) { continue; }
-    if (t === "CompoundPathItem") {
-      if (!(it.pathItems.length && it.pathItems[0].clipping)) out.push(it);
-    } else if (t === "GroupItem") {
-      if (it.clipped) continue;
-      var kids = [];
-      for (var k = 0; k < it.pageItems.length; k++) kids.push(it.pageItems[k]);
-      puCollectCompounds(kids, out, done);
+function pdfUnpackClean(jobJson) {
+  try {
+    var job = typeof jobJson === "string" ? JSON.parse(jobJson || "{}") : (jobJson || {});
+    if (app.documents.length === 0) return JSON.stringify({ ok: false, code: "nodoc" });
+    var doc = app.activeDocument, scope = job.scope === "doc" ? "doc" : "sel";
+    var raw = job.steps || {};
+    var st = {
+      embed: raw.embed !== false,
+      ungroup: raw.ungroup !== false,
+      keepPhotoClip: raw.keepPhotoClip !== false,
+      frames: raw.frames !== false
+    };
+    var items = puScopeItems(doc, scope);
+    if (!items) return JSON.stringify({ ok: false, code: "nosel" });
+    var done = { embed: 0, clip: 0, groups: 0, split: 0, frames: 0, skipped: 0 };
+
+    if (st.embed) {
+      var prevUI = null;
+      try {
+        prevUI = app.userInteractionLevel;
+        app.userInteractionLevel = UserInteractionLevel.DONTDISPLAYALERTS;
+      } catch (ignore) { prevUI = null; }
+      try {
+        items = puEmbedTree(items, done);
+      } finally {
+        if (prevUI !== null) {
+          try { app.userInteractionLevel = prevUI; } catch (ignore) {}
+        }
+      }
     }
+
+    // Clear selection before DOM mutations so Illustrator skips per-item selection box updates.
+    try { doc.selection = null; } catch (ignore) {}
+
+    var kept = scope === "sel" ? [] : null;
+    var compounds = st.ungroup ? [] : null;
+    puClean(items, st, done, kept, null, compounds);
+
+    if (compounds && compounds.length) {
+      if (kept) {
+        for (var ki = 0; ki < kept.length; ki++) {
+          var kItem = kept[ki];
+          try {
+            if (kItem.typename === "CompoundPathItem" && kItem.pathItems.length > 1 && !kItem.pathItems[0].clipping) {
+              var sRes = puSplitOneCompound(kItem);
+              if (sRes) { done.split++; kept[ki] = sRes.group; }
+            }
+          } catch (ignore) {}
+        }
+      } else {
+        for (var ci = 0; ci < compounds.length; ci++) {
+          if (puSplitOneCompound(compounds[ci])) done.split++;
+        }
+      }
+    }
+
+    if (kept) puSelectItems(doc, kept);
+
+    try { app.redraw(); } catch (ignore) {}
+    return JSON.stringify({ ok: true, done: done });
+  } catch (e) {
+    return JSON.stringify({ ok: false, error: puErr(e) });
   }
 }

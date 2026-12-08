@@ -462,3 +462,44 @@ test('pdfUnpackClean splits multi-letter CompoundPathItem into a Group of letter
   assert.strictEqual(doc.selection.length, 1);
   assert.strictEqual(doc.selection[0], grp);
 });
+
+test('performance: lazy pathPoints reading skips non-overlapping letters and deep ungroup moves each leaf once', () => {
+  // 1. Lazy pathPoints on a 50-letter CompoundPathItem where only 1 letter has a hole
+  let pointReads = 0;
+  const subPaths = [];
+  for (let i = 0; i < 50; i++) {
+    const x = i * 40;
+    const p = makePath({ filled: true, bounds: [x, 100, x + 25, 0], name: 'L' + i });
+    const rawPts = p.pathPoints;
+    Object.defineProperty(p, 'pathPoints', {
+      get() { pointReads++; return rawPts; }
+    });
+    subPaths.push(p);
+  }
+  // Add 1 hole inside L0 [0, 100, 25, 0]
+  const hole = makePath({ filled: true, bounds: [5, 90, 20, 10], name: 'L0-hole' });
+  const rawHolePts = hole.pathPoints;
+  Object.defineProperty(hole, 'pathPoints', {
+    get() { pointReads++; return rawHolePts; }
+  });
+  subPaths.push(hole);
+
+  const bigCp = makeCompoundPath(subPaths, { name: 'bigText' });
+  const layer1 = makeLayer([bigCp]);
+  const res1 = loadEngine({ selection: [bigCp], layers: [layer1] }).run({ scope: 'sel' });
+  assert.strictEqual(res1.ok, true, res1.error);
+  assert.strictEqual(res1.done.split, 1);
+  assert.ok(pointReads <= 4, 'expected <= 4 pathPoints reads for 51 paths, got ' + pointReads);
+
+  // 2. Single-move flattening across 4 nested unclipped groups
+  let moves = 0;
+  const leaf = makePath({ filled: true, name: 'deepLeaf' });
+  const origMove = leaf.move.bind(leaf);
+  leaf.move = (t, p) => { moves++; origMove(t, p); };
+  const nested = makeGroup({}, [makeGroup({}, [makeGroup({}, [makeGroup({}, [leaf])])])]);
+  const layer2 = makeLayer([nested]);
+  const res2 = loadEngine({ selection: [nested], layers: [layer2] }).run({ scope: 'sel' });
+  assert.strictEqual(res2.ok, true, res2.error);
+  assert.strictEqual(moves, 1, 'leaf should be moved once directly to root, got ' + moves);
+  assert.deepStrictEqual(layer2.pageItems.map((i) => i.name), ['deepLeaf']);
+});
