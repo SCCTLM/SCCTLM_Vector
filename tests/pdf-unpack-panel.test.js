@@ -39,7 +39,6 @@ test('pdf-unpack-panel runs 1-click unpack with persisted steps and renders summ
     'pu-keep-photo': makeEl('pu-keep-photo'),
     'pu-frames': makeEl('pu-frames'),
     'pu-run': makeEl('pu-run'),
-    'pu-split': makeEl('pu-split'),
     'pu-note': makeEl('pu-note')
   };
   const scopeBtns = [makeEl('s-sel', { 'data-scope': 'sel' }), makeEl('s-doc', { 'data-scope': 'doc' })];
@@ -58,11 +57,7 @@ test('pdf-unpack-panel runs 1-click unpack with persisted steps and renders summ
       available: true,
       pdfUnpackClean(job) {
         calls.push(job);
-        return Promise.resolve({ ok: true, done: { embed: 1, groups: 3, clip: 2, frames: 4, skipped: 0 } });
-      },
-      pdfUnpackSplitCompound() {
-        calls.push({ split: true });
-        return Promise.resolve({ ok: true, done: { compounds: 1, shapes: 12, skipped: 0 } });
+        return Promise.resolve({ ok: true, done: { embed: 1, groups: 3, clip: 2, split: 1, frames: 4, skipped: 0 } });
       }
     }
   };
@@ -87,12 +82,6 @@ test('pdf-unpack-panel runs 1-click unpack with persisted steps and renders summ
     scope: 'sel',
     steps: { embed: true, ungroup: true, keepPhotoClip: false, frames: true }
   });
-  assert.match(els['pu-note'].textContent, /embed 1 link, bung 3 nhóm, bỏ 2 clip, xoá 4 khung thừa/);
+  assert.match(els['pu-note'].textContent, /embed 1 link, bung 3 nhóm, bỏ 2 clip, tách 1 compound, xoá 4 khung thừa/);
   assert.match(els['pu-note'].className, /is-ok/);
-
-  // Click dedicated Split Compound button
-  els['pu-split'].onclick();
-  await new Promise((r) => setImmediate(r));
-  assert.strictEqual(calls.length, 2);
-  assert.match(els['pu-note'].textContent, /tách 1 compound thành 12 hình riêng/);
 });

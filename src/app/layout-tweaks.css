@@ -467,7 +467,6 @@ button.hc-vivid-btn:hover:not(:disabled) { border-color: #ee8b78; color: #ee8b78
 .ts-card .ts-tabs svg.ts-ic { width: 13px; height: 13px; }
 
 .pu-block { display: flex; flex-direction: column; gap: 8px; }
-.pu-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .pu-block .color-mode-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .color-mode-toggle.pu-scope { flex: none; }
 body .pu-scope > button.color-mode-btn { flex: none; padding: 0 8px; font-size: var(--fs-xs); }

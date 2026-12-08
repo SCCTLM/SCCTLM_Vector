@@ -159,8 +159,7 @@ function loadEngine(doc) {
     vm.runInContext(fs.readFileSync(path.join(JSX, f), 'utf8'), ctx);
   }
   const run = (job) => JSON.parse(vm.runInContext('pdfUnpackClean(' + JSON.stringify(JSON.stringify(job || {})) + ')', ctx));
-  const runSplit = () => JSON.parse(vm.runInContext('pdfUnpackSplitCompound()', ctx));
-  return { ctx, run, runSplit };
+  return { ctx, run };
 }
 
 test('returns nodoc / nosel codes cleanly', () => {
@@ -191,7 +190,10 @@ test('embeds linked PDF, ungroups nested groups, releases nested vector clips, d
   //          │    └─ qrRaster (RasterItem)
   //          ├─ strayEmptyPath (no fill/stroke)
   //          └─ emptyText (TextFrame "")
-  const logoCompound = makeCompoundPath([makePath({ filled: true, name: 'O-outer' }), makePath({ filled: true, name: 'O-hole' })], { name: 'logo-O' });
+  const logoCompound = makeCompoundPath([
+    makePath({ filled: true, bounds: [10, 480, 50, 440], name: 'O-outer' }),
+    makePath({ filled: true, bounds: [20, 470, 40, 450], name: 'O-hole' })
+  ], { bounds: [10, 480, 50, 440], name: 'logo-O' });
   const logoPath = makePath({ filled: true, name: 'logo-K' });
   const photoRaster = makeRaster([-20, 320, 180, 80], 'suit-man');
   const fabricRaster = makeRaster([10, 90, 90, 10], 'fabric');
@@ -422,7 +424,7 @@ test('suppresses Illustrator modal alerts during PlacedItem.embed() and restores
   assert.strictEqual(eng.ctx.app.userInteractionLevel, 'DISPLAYALERTS');
 });
 
-test('pdfUnpackSplitCompound splits KOWIL UNIFORM logo into a Group of letters with preserved holes and polarity', () => {
+test('pdfUnpackClean splits multi-letter CompoundPathItem into a Group of letters with preserved holes and polarity', () => {
   const kPath = makePath({ filled: true, bounds: [0, 100, 30, 0], name: 'K' });
   const oOuter = makePath({ filled: true, bounds: [40, 100, 90, 0], name: 'O-outer' });
   const oHole = makePath({ filled: true, bounds: [52, 85, 78, 15], name: 'O-hole' });
@@ -440,10 +442,9 @@ test('pdfUnpackSplitCompound splits KOWIL UNIFORM logo into a Group of letters w
   const layer = makeLayer([logo]);
   const doc = { selection: [logo], layers: [layer] };
 
-  const res = loadEngine(doc).runSplit();
+  const res = loadEngine(doc).run({ scope: 'sel' });
   assert.strictEqual(res.ok, true, res.error);
-  assert.strictEqual(res.done.compounds, 1);
-  assert.strictEqual(res.done.shapes, 5);
+  assert.strictEqual(res.done.split, 1);
   assert.strictEqual(layer.pageItems.length, 1, 'wrapped in 1 GroupItem');
   const grp = layer.pageItems[0];
   assert.strictEqual(grp.typename, 'GroupItem');

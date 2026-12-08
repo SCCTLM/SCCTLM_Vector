@@ -356,7 +356,7 @@ function pdfUnpackClean(jobJson) {
     };
     var items = puScopeItems(doc, scope);
     if (!items) return JSON.stringify({ ok: false, code: "nosel" });
-    var done = { embed: 0, clip: 0, groups: 0, frames: 0, skipped: 0 };
+    var done = { embed: 0, clip: 0, groups: 0, split: 0, frames: 0, skipped: 0 };
 
     if (st.embed) {
       var prevUI = null;
@@ -375,6 +375,27 @@ function pdfUnpackClean(jobJson) {
 
     var kept = scope === "sel" ? [] : null;
     puClean(items, st, done, kept);
+
+    if (st.ungroup) {
+      if (kept) {
+        for (var ki = 0; ki < kept.length; ki++) {
+          var kItem = kept[ki];
+          try {
+            if (kItem.typename === "CompoundPathItem" && !(kItem.pathItems.length && kItem.pathItems[0].clipping)) {
+              var sRes = puSplitOneCompound(kItem);
+              if (sRes) { done.split++; kept[ki] = sRes.group; }
+            }
+          } catch (ignore) {}
+        }
+      } else {
+        var docCompounds = [];
+        puCollectCompounds(puScopeItems(doc, "doc"), docCompounds, done);
+        for (var ci = 0; ci < docCompounds.length; ci++) {
+          if (puSplitOneCompound(docCompounds[ci])) done.split++;
+        }
+      }
+    }
+
     if (kept) puSelectItems(doc, kept);
 
     try { app.redraw(); } catch (ignore) {}
@@ -508,39 +529,15 @@ function puSplitOneCompound(cp) {
 function puCollectCompounds(items, out, done) {
   for (var i = 0; i < items.length; i++) {
     var it = items[i];
-    if (puSkip(it)) { done.skipped++; continue; }
+    if (puSkip(it)) continue;
     var t; try { t = it.typename; } catch (e) { continue; }
     if (t === "CompoundPathItem") {
       if (!(it.pathItems.length && it.pathItems[0].clipping)) out.push(it);
     } else if (t === "GroupItem") {
+      if (it.clipped) continue;
       var kids = [];
       for (var k = 0; k < it.pageItems.length; k++) kids.push(it.pageItems[k]);
       puCollectCompounds(kids, out, done);
     }
-  }
-}
-
-function pdfUnpackSplitCompound() {
-  try {
-    if (app.documents.length === 0) return JSON.stringify({ ok: false, code: "nodoc" });
-    var doc = app.activeDocument;
-    var items = puScopeItems(doc, "sel");
-    if (!items) return JSON.stringify({ ok: false, code: "nosel" });
-    var done = { compounds: 0, shapes: 0, skipped: 0 };
-    var list = [], created = [];
-    puCollectCompounds(items, list, done);
-    for (var i = 0; i < list.length; i++) {
-      var res = puSplitOneCompound(list[i]);
-      if (res) {
-        done.compounds++;
-        done.shapes += res.shapes;
-        created.push(res.group);
-      }
-    }
-    if (created.length) puSelectItems(doc, created);
-    try { app.redraw(); } catch (ignore) {}
-    return JSON.stringify({ ok: true, done: done });
-  } catch (e) {
-    return JSON.stringify({ ok: false, error: puErr(e) });
   }
 }
