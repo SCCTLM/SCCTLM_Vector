@@ -13,9 +13,11 @@ test('Daily tab: CMYK color picker section is removed and Logo Lab precedes Offs
   assert.strictEqual(html.includes('id="open-picker-daily"'), false, 'open-picker-daily should be removed from index.html');
   assert.strictEqual(html.includes('Màu sắc CMYK'), false, 'CMYK section title should be removed from index.html');
 
-  // Verify open-picker-artboard in Artboard tab is preserved
+  // Verify open-picker-artboard in Artboard tab is preserved, and header color button is replaced by coffee donate button
   assert.strictEqual(html.includes('id="open-picker-artboard"'), true, 'open-picker-artboard must remain in index.html');
-  assert.strictEqual(html.includes('id="open-picker"'), true, 'header open-picker must remain in index.html');
+  assert.strictEqual(html.includes('id="open-picker"'), false, 'header open-picker should be removed from index.html');
+  assert.strictEqual(html.includes('id="support-btn"'), true, 'header support coffee button must exist in index.html');
+  assert.strictEqual(html.includes('id="support-modal"'), true, 'support donate modal must exist in index.html');
 
   // Verify order in Daily tab: logo-lab-card comes before offset-lab-card
   const logoLabIndex = html.indexOf('class="logo-lab-card"');
